@@ -123,6 +123,8 @@ internal static partial class AmethystConfig
     internal static ConfigEntry<bool> MuteLobbyMusic;
 
     internal static ConfigEntry<int> MeetingSound;
+
+    internal static ConfigEntry<bool> ModClientDetection;
     
     internal static ConfigEntry<bool> WinnerRoleReveal;
     

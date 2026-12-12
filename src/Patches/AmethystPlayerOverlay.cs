@@ -123,8 +123,27 @@ internal sealed class AmethystPlayerOverlay : MonoBehaviour
     {
         if (_modTag == null) return;
 
+        bool visible = AmethystPlayerCacheStore.InLobby && !AmethystPlayerCacheStore.Freeplay;
         string want = string.Empty;
-        bool visible = false;
+
+        if (visible)
+        {
+            bool isAme = AmethystModClientDetection.IsDetectedId(id);
+
+            if (isAme)
+            {
+                string ver = AmethystModClientDetection.GetVersion(id);
+                string line = string.IsNullOrEmpty(ver)
+                    ? AmethystText.T("AmeUserTag")
+                    : AmethystText.T("AmeUserVerTag", ver);
+
+                want = $"<color=#b554ff>{line}</color>";
+            }
+            else
+            {
+                visible = false;
+            }
+        }
 
         if (!string.Equals(want, _wMod, StringComparison.Ordinal))
         {

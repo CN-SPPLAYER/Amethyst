@@ -1,32 +1,29 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using Hazel;
 using HarmonyLib;
 using InnerNet;
-using TMPro;
 using UnityEngine;
 
 namespace Amethyst;
 
 internal static class AmethystModClientDetection
 {
-    
     private const RpcCalls TransportRpc = RpcCalls.CancelPet;
     internal const string Marker = "AMETHYST_MOD_CLIENT_V1";
     private const string Probe = "P";
     private const string Reply = "R";
+    private const float ProbeInterval = 8f;
 
     private static readonly Dictionary<byte, string> Versions = new Dictionary<byte, string>();
-
     private static readonly HashSet<byte> Detected = new HashSet<byte>();
 
     internal static bool IsDetectedId(byte id)
     {
         try
         {
-            
             if (id == AmethystPlayerCacheStore.LocalId)
                 return AmethystConfig.ModClientDetection != null && AmethystConfig.ModClientDetection.Value;
             return Detected.Contains(id);
@@ -57,9 +54,11 @@ internal static class AmethystModClientDetection
         try { Versions.Remove(id); } catch { }
     }
 
+    private static bool Enabled => AmethystConfig.ModClientDetection != null && AmethystConfig.ModClientDetection.Value;
+
     internal static void SendProbe()
     {
-        if (!AmethystConfig.ModClientDetection.Value || PlayerControl.LocalPlayer == null || AmongUsClient.Instance == null) return;
+        if (!Enabled || PlayerControl.LocalPlayer == null || AmongUsClient.Instance == null) return;
         try
         {
             var writer = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.MyPhysics.NetId, (byte)TransportRpc, SendOption.Reliable, -1);
@@ -99,8 +98,8 @@ internal static class AmethystModClientDetection
             string version = reader.ReadString();
             if (claimedId != sender.PlayerId) return true;
             Detected.Add(sender.PlayerId);
-            try { Versions[sender.PlayerId] = version; } catch { }
-            if (kind == Probe && AmethystConfig.ModClientDetection.Value) SendReply(sender);
+            Versions[sender.PlayerId] = version;
+            if (kind == Probe && Enabled) SendReply(sender);
             return true;
         }
         catch
@@ -122,15 +121,14 @@ internal static class AmethystModClientDetection
         catch { _probing = false; }
     }
 
-    internal static IEnumerator ProbeLoop()
+    private static IEnumerator ProbeLoop()
     {
         try
         {
             while (true)
             {
-                if (AmethystConfig.ModClientDetection.Value && AmongUsClient.Instance != null && PlayerControl.LocalPlayer != null)
-                    SendProbe();
-                yield return new WaitForSeconds(8f);
+                if (Enabled && AmongUsClient.Instance != null && PlayerControl.LocalPlayer != null) SendProbe();
+                yield return new WaitForSeconds(ProbeInterval);
             }
         }
         finally
@@ -169,9 +167,7 @@ internal static class AmethystModClientDetection
             {
                 PlayerControl pc = data != null ? data.Character : null;
                 if (pc == null) return;
-                byte id = pc.PlayerId;
-                Forget(id);
-                AmethystKnownModDetection.Forget(id);
+                Forget(pc.PlayerId);
             }
             catch { }
         }
@@ -186,9 +182,7 @@ internal static class AmethystModClientDetection
             {
                 PlayerControl pc = data != null ? data.Character : null;
                 if (pc == null) return;
-                byte id = pc.PlayerId;
-                Forget(id);
-                AmethystKnownModDetection.Forget(id);
+                Forget(pc.PlayerId);
             }
             catch { }
         }

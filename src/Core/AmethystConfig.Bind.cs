@@ -142,6 +142,8 @@ internal static partial class AmethystConfig
             meetingSoundMigrated.Value = true;
         }
         MeetingSound.Value = Mathf.Clamp(MeetingSound.Value, 0, 5);
+        ModClientDetection = config.Bind("Other", "ModClientDetection", true,
+            "Show the Amethyst tag and version above players' names in the lobby. Other Amethyst clients see the same tag, so this also reveals that you run this mod.");
         WinnerRoleReveal = config.Bind("Other", "WinnerRoleReveal", true,
             "On the game-over screen, show the winning players' role under their name.");
         LobbyPlayerInfo = config.Bind("Other", "LobbyPlayerInfo", true,
