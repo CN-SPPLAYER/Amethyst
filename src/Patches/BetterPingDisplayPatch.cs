@@ -91,7 +91,7 @@ internal static class AmethystBetterPingState
                 {
                     AmongUsClient net = AmongUsClient.Instance;
                     running = net != null && (net.IsGameStarted || net.NetworkMode == NetworkModes.FreePlay);
-                    inGame = running && !AmethystRpcGuard.MeetingActive()
+                    inGame = running && !AmethystGameState.MeetingActive()
                         && (LobbyBehaviour.Instance == null || !LobbyBehaviour.Instance.gameObject.activeInHierarchy)
                         && (IntroCutscene.Instance == null || !IntroCutscene.Instance.gameObject.activeInHierarchy);
                 }

@@ -58,6 +58,5 @@ public sealed class AmethystUpdaterHost : MonoBehaviour
     private void Update()
     {
         AmethystUpdatePopup.Tick();
-        AmethystBanListPage.Tick();
     }
 }

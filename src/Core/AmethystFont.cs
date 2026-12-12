@@ -55,8 +55,6 @@ namespace Amethyst
             return _font;
         }
 
-        internal static bool HasFont => GetFont() != null;
-
         internal static void ApplyTo(GUIStyle style)
         {
             if (style == null) return;

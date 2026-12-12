@@ -416,6 +416,32 @@ internal static class AmethystSettingsColors
     [HarmonyPostfix]
     private static void GameOptions_Update_Postfix(GameOptionsMenu __instance)
     {
+        ColorGameOptions(__instance);
+    }
+
+    [HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.Initialize))]
+    [HarmonyPostfix]
+    private static void GameOptions_Initialize_Postfix(GameOptionsMenu __instance)
+    {
+        ColorGameOptions(__instance);
+    }
+
+    [HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.OnEnable))]
+    [HarmonyPostfix]
+    private static void GameOptions_OnEnable_Postfix(GameOptionsMenu __instance)
+    {
+        ColorGameOptions(__instance);
+    }
+
+    [HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.CreateSettings))]
+    [HarmonyPostfix]
+    private static void GameOptions_CreateSettings_Postfix(GameOptionsMenu __instance)
+    {
+        ColorGameOptions(__instance);
+    }
+
+    private static void ColorGameOptions(GameOptionsMenu __instance)
+    {
         if (__instance == null) return;
 
         try
@@ -538,6 +564,11 @@ internal static class AmethystSettingsColors
     [HarmonyPostfix]
     private static void RolesMenu_Update_Postfix(RolesSettingsMenu __instance)
     {
+        ColorRolesMenu(__instance);
+    }
+
+    private static void ColorRolesMenu(RolesSettingsMenu __instance)
+    {
         if (__instance == null) return;
 
         try
@@ -552,6 +583,24 @@ internal static class AmethystSettingsColors
         catch (Exception)
         {
             return;
+        }
+    }
+
+    internal static void LateTick()
+    {
+        try
+        {
+            GameSettingMenu menu = GameSettingMenu.Instance;
+            if (menu == null) return;
+
+            GameOptionsMenu options = menu.GameSettingsTab;
+            if (options != null && options.gameObject.activeInHierarchy) ColorGameOptions(options);
+
+            RolesSettingsMenu roles = menu.RoleSettingsTab;
+            if (roles != null && roles.gameObject.activeInHierarchy) ColorRolesMenu(roles);
+        }
+        catch (Exception)
+        {
         }
     }
 
@@ -651,6 +700,11 @@ internal static class AmethystSettingsColors
     [HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.Update))]
     [HarmonyPostfix]
     private static void GameSettingMenu_Update_Postfix(GameSettingMenu __instance)
+    {
+        ColorTabButtons(__instance);
+    }
+
+    private static void ColorTabButtons(GameSettingMenu __instance)
     {
         if (__instance == null) return;
 
@@ -824,6 +878,14 @@ internal static class AmethystSettingsColors
     }
 
     [HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.ChangeTab))]
+    [HarmonyPrefix]
+    private static void GameInfoColors_Pre(GameSettingMenu __instance, int tabNum, bool previewOnly)
+    {
+        if (__instance == null || previewOnly) return;
+        if (tabNum == 1) ColorGameOptions(__instance.GameSettingsTab);
+    }
+
+    [HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.ChangeTab))]
     [HarmonyPostfix]
     private static void GameInfoColors_Post(GameSettingMenu __instance, int tabNum, bool previewOnly)
     {
@@ -831,6 +893,10 @@ internal static class AmethystSettingsColors
 
         try
         {
+            ColorTabButtons(__instance);
+
+            if (tabNum == 1) ColorGameOptions(__instance.GameSettingsTab);
+
             TextMeshPro description = __instance.MenuDescriptionText;
             if (description == null) return;
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using UnityEngine;
@@ -20,36 +20,19 @@ public sealed class AmethystToast : MonoBehaviour
     }
 
     private const int MaxEntries = 4;
-    private const float Width = 360f;
-    private const float Top = 84f;
-    private const float Gap = 8f;
+    private const float Width = 388f;
+    private const float Top = 78f;
+    private const float Gap = 10f;
     private const float SlideInDistance = 56f;
     private const float SlideInSeconds = 0.30f;
 
     private static readonly List<Entry> Entries = new List<Entry>(MaxEntries);
-    private static string _lastVanillaText;
-    private static float _lastVanillaAt;
-    private static Canvas _raisedCanvas;
-
-    internal static bool AllowVanillaNotify;
-
-    private static void EnsureNotifierLayer(NotificationPopper notifier)
-    {
-        if (notifier == null) return;
-        try
-        {
-            Canvas canvas = notifier.GetComponent<Canvas>() ?? notifier.GetComponentInParent<Canvas>();
-            if (canvas == null) return;
-            if (ReferenceEquals(_raisedCanvas, canvas)) return;
-            canvas.overrideSorting = true;
-            canvas.sortingOrder = 32000;
-            _raisedCanvas = canvas;
-        }
-        catch { }
-    }
 
     private GUIStyle _title;
     private GUIStyle _detail;
+    private GUIStyle _tag;
+    private GUIStyle _badge;
+    private GUIStyle _compact;
 
     internal static void Push(string text, float life = 3.0f)
     {
@@ -87,38 +70,6 @@ public sealed class AmethystToast : MonoBehaviour
             Kind = kind,
             Count = 1,
         });
-    }
-
-    internal static void PushVanilla(string title, string detail, AmethystNotifyKind kind = AmethystNotifyKind.Info)
-    {
-        string t = Clean(title, 120);
-        string d = Clean(detail, 160);
-        if (string.IsNullOrEmpty(t) && string.IsNullOrEmpty(d)) return;
-        if (!AmethystConfig.Toasts.Value) return;
-
-        string text = string.IsNullOrEmpty(d) ? t : (string.IsNullOrEmpty(t) ? d : t + ": " + d);
-        if (TryVanillaNotify(text)) return;
-
-        Push(t, d, 3.6f, kind);
-    }
-
-    private static bool TryVanillaNotify(string text)
-    {
-        try
-        {
-            float now = Time.unscaledTime;
-            if (text == _lastVanillaText && now - _lastVanillaAt < 1.5f) return true;
-            HudManager hud = HudManager.Instance;
-            if (hud == null || hud.Notifier == null) return false;
-            EnsureNotifierLayer(hud.Notifier);
-            _lastVanillaText = text;
-            _lastVanillaAt = now;
-            AllowVanillaNotify = true;
-            try { hud.Notifier.AddDisconnectMessage(text); }
-            finally { AllowVanillaNotify = false; }
-            return true;
-        }
-        catch { return false; }
     }
 
     public void Update()
@@ -171,7 +122,24 @@ public sealed class AmethystToast : MonoBehaviour
 
                 float age = now - e.CreatedAt;
                 float alpha = FadeAlpha(age, e.Duration);
-                float height = string.IsNullOrEmpty(e.Detail) ? 58f : 80f;
+                bool compact = i < Entries.Count - 1;
+
+                float height;
+                if (compact)
+                {
+                    height = 32f;
+                }
+                else
+                {
+                    float textWidth = Mathf.Max(16f, width - 24f - 58f);
+                    float titleNeeded = AmethystLayoutMetrics.TextHeight(_title, e.Title, textWidth);
+                    float detailNeeded = string.IsNullOrEmpty(e.Detail)
+                        ? 0f
+                        : AmethystLayoutMetrics.TextHeight(_detail, e.Detail, textWidth);
+                    height = detailNeeded > 0f
+                        ? Mathf.Max(98f, 22f + titleNeeded + 6f + detailNeeded + 12f)
+                        : Mathf.Max(68f, 24f + titleNeeded + 16f);
+                }
 
                 float slideT = EaseOutCubic(age / SlideInSeconds);
                 float slideY = y - (1f - slideT) * SlideInDistance;
@@ -181,7 +149,8 @@ public sealed class AmethystToast : MonoBehaviour
                 float dx = x + (width - sw) * 0.5f;
                 float dy = slideY + (height - sh) * 0.5f;
 
-                DrawCard(new Rect(dx, dy, sw, sh), e, alpha, now);
+                if (compact) DrawCompact(new Rect(dx, dy, sw, sh), e, alpha, now);
+                else DrawCard(new Rect(dx, dy, sw, sh), e, alpha, now);
                 y += height + Gap;
             }
         }
@@ -199,47 +168,142 @@ public sealed class AmethystToast : MonoBehaviour
         AmethystPalette p = AmethystStyle.Current;
         const int r = 12;
 
-        Color bar = e.Kind switch
-        {
-            AmethystNotifyKind.Success => new Color(0.22f, 0.82f, 0.38f),
-            AmethystNotifyKind.Danger => new Color(0.90f, 0.28f, 0.28f),
-            AmethystNotifyKind.Warning => new Color(0.95f, 0.72f, 0.10f),
-            _ => p.Accent,
-        };
+        Color bar = KindColor(e.Kind, p);
 
-        Color card = p.Panel;
-        card.a = 0.98f * alpha;
+        if (e.Kind == AmethystNotifyKind.Danger || e.Kind == AmethystNotifyKind.Warning)
+        {
+            AmethystStyle.Halo(
+                new Rect(rect.x - 2f, rect.y - 2f, rect.width + 4f, rect.height + 4f),
+                A(bar, 0.09f * alpha), r + 2, 18);
+        }
+
+        Color card = Color.Lerp(p.Panel, Color.black, 0.12f);
+        card.a = 0.97f * alpha;
         AmethystStyle.FillRounded(rect, card, r);
-        AmethystStyle.StrokeRounded(rect, A(Color.white, 0.08f * alpha), r, 1);
+        AmethystStyle.StrokeRounded(rect, A(bar, 0.34f * alpha), r, 1);
 
         AmethystStyle.FillRounded(
-            new Rect(rect.x + 1f, rect.y + 10f, 3f, Mathf.Max(4f, rect.height - 20f)),
-            A(bar, 0.90f * alpha), 2);
+            new Rect(rect.x + 1f, rect.y + 14f, 3f, Mathf.Max(4f, rect.height - 28f)),
+            A(bar, 0.95f * alpha), 2);
+
+        DrawBrackets(rect, A(bar, 0.50f * alpha));
+
+        bool hasDetail = !string.IsNullOrEmpty(e.Detail);
+        float textX = rect.x + 58f;
+        float textW = Mathf.Max(16f, rect.xMax - 24f - textX);
+        float titleW = e.Count > 1 ? Mathf.Max(16f, textW - 42f) : textW;
+        float titleH = Mathf.Max(24f, AmethystLayoutMetrics.TextHeight(_title, e.Title, titleW));
+        float detailY = 22f + titleH + 6f;
+
+        if (hasDetail)
+            AmethystStyle.Fill(new Rect(rect.x + 58f, detailY - 4f, rect.width - 76f, 1f), A(bar, 0.12f * alpha));
+
+        Rect iconRect = new Rect(rect.x + 16f, rect.y + 20f, 30f, 30f);
+        AmethystStyle.FillRounded(iconRect, A(bar, 0.14f * alpha), 9);
+        AmethystStyle.StrokeRounded(iconRect, A(bar, 0.30f * alpha), 9, 1);
+        AmethystIcons.Draw(IconFor(e.Kind), new Rect(iconRect.x + 7f, iconRect.y + 7f, 16f, 16f), A(bar, alpha));
 
         GUI.color = Color.white;
         GUI.contentColor = Color.white;
 
-        float textX = rect.x + 18f;
-        float textW = Mathf.Max(16f, rect.xMax - 40f - textX);
-        float titleY = rect.y + (string.IsNullOrEmpty(e.Detail) ? 14f : 10f);
+        _tag.normal.textColor = A(bar, 0.88f * alpha);
+        GUI.Label(new Rect(textX, rect.y + 8f, textW - 34f, 14f), "AMETHYST", _tag);
 
-        _title.normal.textColor = new Color(1f, 1f, 1f, alpha);
-        string title = e.Count > 1 ? e.Title + " ×" + e.Count : e.Title;
-        GUI.Label(new Rect(textX, titleY, textW, 22f), title, _title);
-
-        if (!string.IsNullOrEmpty(e.Detail))
+        if (e.Count > 1)
         {
-            _detail.normal.textColor = A(Color.Lerp(p.Muted, Color.white, 0.70f), alpha);
-            GUI.Label(new Rect(textX, rect.y + 33f, textW, 26f), e.Detail, _detail);
+            Rect badge = new Rect(rect.xMax - 46f, rect.y + 9f, 32f, 16f);
+            AmethystStyle.FillRounded(badge, A(bar, 0.16f * alpha), 8);
+            _badge.normal.textColor = A(bar, alpha);
+            GUI.Label(badge, "×" + e.Count, _badge);
         }
 
-        float trackX = rect.x + 14f;
-        float trackY = rect.yMax - 8f;
-        float trackW = rect.width - 28f;
+        _title.normal.textColor = new Color(1f, 1f, 1f, alpha);
+        GUI.Label(new Rect(textX, rect.y + 22f, titleW, titleH), e.Title, _title);
+
+        if (hasDetail)
+        {
+            float detailH = Mathf.Max(0f, rect.height - detailY - 12f);
+            _detail.normal.textColor = A(Color.Lerp(p.Muted, Color.white, 0.76f), alpha);
+            GUI.Label(new Rect(textX, rect.y + detailY, textW, detailH), e.Detail, _detail);
+        }
+
+        float trackX = rect.x + 18f;
+        float trackY = rect.yMax - 7f;
+        float trackW = rect.width - 36f;
         AmethystStyle.FillRounded(new Rect(trackX, trackY, trackW, 2f), A(Color.white, 0.10f * alpha), 1);
         float fillW = trackW * (1f - Mathf.Clamp01((now - e.CreatedAt) / e.Duration));
         if (fillW > 1f)
             AmethystStyle.FillRounded(new Rect(trackX, trackY, fillW, 2f), A(bar, 0.95f * alpha), 1);
+    }
+
+    [HideFromIl2Cpp]
+    private void DrawCompact(Rect rect, Entry e, float alpha, float now)
+    {
+        AmethystPalette p = AmethystStyle.Current;
+        Color bar = KindColor(e.Kind, p);
+
+        Color card = Color.Lerp(p.Panel, Color.black, 0.10f);
+        card.a = 0.94f * alpha;
+        AmethystStyle.FillRounded(rect, card, 9);
+        AmethystStyle.StrokeRounded(rect, A(bar, 0.24f * alpha), 9, 1);
+
+        AmethystStyle.FillRounded(
+            new Rect(rect.x + 1f, rect.y + 8f, 2.5f, Mathf.Max(3f, rect.height - 16f)),
+            A(bar, 0.85f * alpha), 1);
+
+        AmethystIcons.Draw(IconFor(e.Kind), new Rect(rect.x + 12f, rect.y + 9f, 14f, 14f), A(bar, 0.90f * alpha));
+
+        GUI.color = Color.white;
+        GUI.contentColor = Color.white;
+
+        string text = e.Count > 1 ? e.Title + " ×" + e.Count : e.Title;
+        _compact.normal.textColor = A(Color.Lerp(p.Muted, Color.white, 0.82f), alpha);
+        GUI.Label(new Rect(rect.x + 32f, rect.y, rect.width - 42f, rect.height), text, _compact);
+
+        float trackX = rect.x + 12f;
+        float trackY = rect.yMax - 4f;
+        float trackW = rect.width - 24f;
+        AmethystStyle.FillRounded(new Rect(trackX, trackY, trackW, 1f), A(Color.white, 0.08f * alpha), 1);
+        float fillW = trackW * (1f - Mathf.Clamp01((now - e.CreatedAt) / e.Duration));
+        if (fillW > 1f)
+            AmethystStyle.FillRounded(new Rect(trackX, trackY, fillW, 1f), A(bar, 0.85f * alpha), 1);
+    }
+
+    private static Color KindColor(AmethystNotifyKind kind, AmethystPalette p)
+    {
+        return kind switch
+        {
+            AmethystNotifyKind.Success => new Color(0.22f, 0.82f, 0.38f),
+            AmethystNotifyKind.Danger => new Color(0.95f, 0.30f, 0.30f),
+            AmethystNotifyKind.Warning => new Color(0.98f, 0.75f, 0.16f),
+            _ => p.Accent,
+        };
+    }
+
+    private static AmethystIcon IconFor(AmethystNotifyKind kind)
+    {
+        return kind switch
+        {
+            AmethystNotifyKind.Danger => AmethystIcon.Shield,
+            AmethystNotifyKind.Warning => AmethystIcon.Shield,
+            AmethystNotifyKind.Success => AmethystIcon.Star,
+            _ => AmethystIcon.Bell,
+        };
+    }
+
+    private static void DrawBrackets(Rect rect, Color color)
+    {
+        const float length = 9f;
+        const float offset = 3f;
+
+        AmethystStyle.Fill(new Rect(rect.x + offset, rect.y + offset, length, 1f), color);
+        AmethystStyle.Fill(new Rect(rect.x + offset, rect.y + offset, 1f, length), color);
+        AmethystStyle.Fill(new Rect(rect.xMax - offset - length, rect.y + offset, length, 1f), color);
+        AmethystStyle.Fill(new Rect(rect.xMax - offset - 1f, rect.y + offset, 1f, length), color);
+        AmethystStyle.Fill(new Rect(rect.x + offset, rect.yMax - offset - 1f, length, 1f), color);
+        AmethystStyle.Fill(new Rect(rect.x + offset, rect.yMax - offset - length, 1f, length), color);
+        AmethystStyle.Fill(new Rect(rect.xMax - offset - length, rect.yMax - offset - 1f, length, 1f), color);
+        AmethystStyle.Fill(new Rect(rect.xMax - offset - 1f, rect.yMax - offset - length, 1f, length), color);
     }
 
     private static string StripTags(string s)
@@ -265,7 +329,7 @@ public sealed class AmethystToast : MonoBehaviour
 
     private void EnsureStyles()
     {
-        if (_title != null && _detail != null) return;
+        if (_title != null && _detail != null && _tag != null && _badge != null && _compact != null) return;
 
         try
         {
@@ -275,7 +339,7 @@ public sealed class AmethystToast : MonoBehaviour
 
             _title = new GUIStyle(baseLabel)
             {
-                fontSize = 16,
+                fontSize = 17,
                 fontStyle = FontStyle.Bold,
                 richText = true,
                 wordWrap = false,
@@ -288,16 +352,52 @@ public sealed class AmethystToast : MonoBehaviour
             {
                 fontSize = 13,
                 richText = true,
+                wordWrap = true,
+                clipping = TextClipping.Clip,
+                alignment = TextAnchor.UpperLeft,
+            };
+            AmethystFont.ApplyTo(_detail);
+
+            _tag = new GUIStyle(baseLabel)
+            {
+                fontSize = 9,
+                fontStyle = FontStyle.Bold,
+                richText = false,
                 wordWrap = false,
                 clipping = TextClipping.Clip,
                 alignment = TextAnchor.MiddleLeft,
             };
-            AmethystFont.ApplyTo(_detail);
+            AmethystFont.ApplyTo(_tag);
+
+            _badge = new GUIStyle(baseLabel)
+            {
+                fontSize = 10,
+                fontStyle = FontStyle.Bold,
+                richText = false,
+                wordWrap = false,
+                clipping = TextClipping.Clip,
+                alignment = TextAnchor.MiddleCenter,
+            };
+            AmethystFont.ApplyTo(_badge);
+
+            _compact = new GUIStyle(baseLabel)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Bold,
+                richText = true,
+                wordWrap = false,
+                clipping = TextClipping.Clip,
+                alignment = TextAnchor.MiddleLeft,
+            };
+            AmethystFont.ApplyTo(_compact);
         }
         catch
         {
             _title = null;
             _detail = null;
+            _tag = null;
+            _badge = null;
+            _compact = null;
         }
     }
 

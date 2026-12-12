@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
@@ -13,19 +13,6 @@ internal static class AmethystPlatform
         {
             try { return Application.platform == RuntimePlatform.Android; }
             catch { return false; }
-        }
-    }
-
-    internal static bool IsWindows
-    {
-        get
-        {
-            try
-            {
-                return Application.platform == RuntimePlatform.WindowsPlayer
-                    || Application.platform == RuntimePlatform.WindowsEditor;
-            }
-            catch { return true; }
         }
     }
 
@@ -78,8 +65,6 @@ internal static class AmethystPlatform
         }
         catch { }
     }
-
-    internal static bool SupportsWindowsOnlyFeatures => !IsAndroid;
 
     private static bool _helperPathPrepared;
 

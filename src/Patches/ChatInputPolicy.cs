@@ -12,7 +12,6 @@ namespace Amethyst.Patches;
 
 internal static class ChatInputPolicy
 {
-    private const float VanillaSafeChatCooldownSeconds = 3.15f;
 
     private const float ChatGapSeconds = 3f;
     private const int FreeInRow = 6;
@@ -64,19 +63,6 @@ internal static class ChatInputPolicy
         {
             AllowExtendedInput(input, 120);
         }
-    }
-
-    internal static bool CanSendEnhancedChat(ChatController chat, out float waitSeconds)
-    {
-        waitSeconds = 0f;
-        if (chat == null)
-        {
-            return true;
-        }
-
-        if (CanSendNow()) return true;
-        waitSeconds = ChatGapSeconds - (Time.time - lastSentAt);
-        return waitSeconds <= 0f;
     }
 
     internal static void AllowExtendedInput(TextBoxTMP input, int limit)
@@ -148,30 +134,6 @@ internal static class ChatInputPolicy
             : new Color(0.28f, 0.29f, 0.33f, 1f);
     }
 
-    internal static bool TryPrepareOutgoing(ChatController chat, out string message, out bool changed)
-    {
-        message = string.Empty;
-        changed = false;
-        if (chat == null || chat.freeChatField == null || chat.freeChatField.textArea == null)
-        {
-            return false;
-        }
-
-        string original = chat.freeChatField.textArea.text ?? string.Empty;
-        message = SanitizeOutgoing(original);
-        if (!AmethystConfig.BetterChat.Value)
-        {
-            int limit = Mathf.Max(1, chat.freeChatField.textArea.characterLimit);
-            if (message.Length > limit)
-            {
-                message = message.Substring(0, limit).Trim();
-            }
-        }
-
-        changed = !string.Equals(original, message, StringComparison.Ordinal);
-        return !string.IsNullOrWhiteSpace(message);
-    }
-
     private static Color CounterColor(int currentLength, int warningAt, int dangerAt)
     {
         if (currentLength >= dangerAt)
@@ -185,49 +147,6 @@ internal static class ChatInputPolicy
         }
 
         return AmethystConfig.DarkChatTheme.Value ? Color.Lerp(AmethystStyle.Current.Text, Color.white, 0.20f) : Color.black;
-    }
-
-    private static string SanitizeOutgoing(string value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return string.Empty;
-        }
-
-        string source = value.Replace("\r", string.Empty).Replace("\0", string.Empty);
-        System.Text.StringBuilder builder = new System.Text.StringBuilder(source.Length);
-        bool lastWasSpace = false;
-        for (int i = 0; i < source.Length; i++)
-        {
-            char ch = source[i];
-            if (char.IsControl(ch) && ch != '\n' && ch != '\t')
-            {
-                continue;
-            }
-
-            if (ch == '\t')
-            {
-                ch = ' ';
-            }
-
-            if (ch == ' ')
-            {
-                if (lastWasSpace)
-                {
-                    continue;
-                }
-
-                lastWasSpace = true;
-            }
-            else
-            {
-                lastWasSpace = false;
-            }
-
-            builder.Append(ch);
-        }
-
-        return builder.ToString().Trim();
     }
 }
 

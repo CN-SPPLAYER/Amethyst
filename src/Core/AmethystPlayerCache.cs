@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Amethyst.Api;
 using AmongUs.GameOptions;
 using TMPro;
 using UnityEngine;
 
 namespace Amethyst;
-
-
 
 internal static class AmethystPlayerCacheStore
 {
@@ -38,9 +37,6 @@ internal static class AmethystPlayerCacheStore
     internal static bool ShowSelfRole;
     internal static bool ShowImpTeammateRole;
     internal static bool ShowRolesWhenDead;
-
-    internal static bool AliveTagsAllowed
-        => InGame && !LocalDead && (ShowSelfRole || ShowImpTeammateRole);
 
     internal static bool DeadTagsAllowed
         => InGame && LocalDead && LocalIsCrewmateGhost && ShowRolesWhenDead;
@@ -83,15 +79,6 @@ internal static class AmethystPlayerCacheStore
             return cos != null && cos.nameText != null;
         }
         catch { return false; }
-    }
-
-    internal static void MarkDirty(byte id)
-    {
-        try
-        {
-            if (Map.TryGetValue(id, out AmethystPlayerCache c) && c != null) c.Dirty = true;
-        }
-        catch { }
     }
 
     internal static void ForceResync()
@@ -175,10 +162,9 @@ internal static class AmethystPlayerCacheStore
         try
         {
             AmongUsClient net = AmongUsClient.Instance;
-            bool started = net != null && net.IsGameStarted;
             bool inLobbyScene = LobbyBehaviour.Instance != null;
-            InLobby = net != null && !started;
-            InGame = started && ShipStatus.Instance != null && !inLobbyScene;
+            InLobby = AmethystApi.InLobby;
+            InGame = AmethystApi.InGame;
             Freeplay = net != null && net.NetworkMode == NetworkModes.FreePlay;
             RoleTagsOn = InGame || (Freeplay && ShipStatus.Instance != null && !inLobbyScene);
         }

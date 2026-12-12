@@ -20,8 +20,22 @@ internal static class AmethystLanguage
         return _cached;
     }
 
+    internal static void Invalidate()
+    {
+        _nextDetect = 0f;
+        _cached = string.Empty;
+    }
+
     private static string DetectCore()
     {
+        try
+        {
+            if (AmethystLanguageData.IsCustom) return "zh";
+        }
+        catch (Exception)
+        {
+        }
+
         try
         {
             if (DataManager.Settings != null && DataManager.Settings.Language != null)

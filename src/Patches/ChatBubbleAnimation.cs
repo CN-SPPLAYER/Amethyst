@@ -266,6 +266,28 @@ internal static class ChatBubbleAnimations
         }
     }
 
+    private static Color SenderAccent(ChatBubble bubble)
+    {
+        try
+        {
+            if (bubble == null) return AmethystStyle.Current.Accent;
+
+            TMP_Text label = bubble.NameText != null ? (TMP_Text)bubble.NameText : null;
+            if (label == null) return AmethystStyle.Current.Accent;
+
+            Color c = ReadColor(label);
+            if (c.a < 0.01f) return AmethystStyle.Current.Accent;
+
+            c.a = 1f;
+            return c;
+        }
+        catch (Exception)
+        {
+        }
+
+        return AmethystStyle.Current.Accent;
+    }
+
     private static void Begin(ChatBubble bubble, float start, int mode)
     {
         Transform root = ((Component)bubble).transform;
@@ -307,6 +329,7 @@ internal static class ChatBubbleAnimations
 
         Vector3 pos = root.localPosition;
         SpriteRenderer bg = BubbleBackground(bubble);
+        Color accent = SenderAccent(bubble);
 
         Entry entry = new Entry
         {
@@ -319,7 +342,7 @@ internal static class ChatBubbleAnimations
             AvatarScale = avatar != null ? avatar.localScale : Vector3.one,
             Bg = bg,
             BgColor = bg != null ? bg.color : Color.white,
-            FlashColor = Color.Lerp(AmethystStyle.Current.Accent, Color.white, 0.15f),
+            FlashColor = Color.Lerp(accent, Color.white, 0.15f),
             NameText = nameText,
             NameFrom = fresh ? 0f : nameFrom,
             NameLast = -1f,

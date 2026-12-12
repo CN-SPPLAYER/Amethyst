@@ -185,7 +185,6 @@ internal static class AmethystText
         if (v != _langRaw)
         {
             _langRaw = v;
-            AmethystNotifyText.Invalidate();
             _langRu = v == "ru";
             _langZh = v == "zh" || v == "zh-cn" || v == "zh-tw";
         }
@@ -199,7 +198,14 @@ internal static class AmethystText
         _langRaw = null;
         _cacheLang = null;
         TextCache2.Clear();
-        AmethystNotifyText.Invalidate();
+        RefreshLang();
+    }
+
+    internal static void RefreshLanguage()
+    {
+        _langRaw = null;
+        _cacheLang = null;
+        TextCache2.Clear();
         RefreshLang();
     }
 
@@ -360,7 +366,6 @@ internal static class AmethystText
         AmethystConfig.Language.Value = next;
         _cacheLang = null;
         TextCache2.Clear();
-        AmethystNotifyText.Invalidate();
     }
 
     private static readonly Dictionary<string, string> TextCache2 = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

@@ -1,5 +1,5 @@
 using System;
-using AmongUs.GameOptions;
+using Amethyst.Api;
 using HarmonyLib;
 
 namespace Amethyst.Patches;
@@ -13,15 +13,7 @@ internal static class AmethystDeadVoteReveal
     {
         try
         {
-            PlayerControl local = PlayerControl.LocalPlayer;
-            if (local == null) return;
-
-            var data = local.Data;
-            if (data == null || !data.IsDead) return;
-
-            RoleTypes role = data.RoleType;
-            if (role == RoleTypes.GuardianAngel || role == RoleTypes.SpiritGuide) return;
-
+            if (!AmethystApi.LocalIsFreeSoul) return;
             if (!AmethystConfig.ShowVotedForWhom.Value) return;
 
             __result = false;

@@ -49,22 +49,6 @@ internal static partial class AmethystRecap
 
     internal static bool HasData => _entries.Count > 0;
 
-    internal static int TotalPlayers => _entries.Count;
-
-    internal static int AlivePlayers
-    {
-        get
-        {
-            int alive = 0;
-            for (int i = 0; i < _entries.Count; i++)
-            {
-                RecapEntry e = _entries[i];
-                if (e != null && !e.Dead && !e.Disconnected) alive++;
-            }
-            return alive;
-        }
-    }
-
     internal static bool FeatureOn => AmethystConfig.RecapInfo != null && AmethystConfig.RecapInfo.Value;
 
     internal static EndGameManager EndScreen;
@@ -364,19 +348,10 @@ internal static partial class AmethystRecap
         catch { return false; }
     }
 
-
-
     internal static void Freeze()
     {
         Frozen = true;
         _version++;
     }
-
-
-
-
-
-
-
 
 }

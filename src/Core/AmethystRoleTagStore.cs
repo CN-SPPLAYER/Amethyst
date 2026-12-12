@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using AmongUs.GameOptions;
 using UnityEngine;
 
@@ -39,8 +39,6 @@ internal static class AmethystRoleTagStore
         Tags.Remove(playerId);
         SuffixCache.Remove(playerId);
     }
-
-    internal static bool Has(byte playerId) => Tags.ContainsKey(playerId);
 
     internal static bool IsDeadPlayer(byte playerId)
     {

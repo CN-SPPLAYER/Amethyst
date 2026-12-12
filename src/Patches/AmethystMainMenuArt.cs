@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using HarmonyLib;
@@ -17,8 +17,6 @@ internal static class AmethystMainMenuArt
     private static SpriteRenderer _sr2;
 
     private static readonly Sprite[] Sprites = new Sprite[3];
-
-    private const float PixelsPerUnit = 150f;
 
     private static readonly Vector3 Position = new Vector3(0f, 0f, 600f);
 
@@ -311,34 +309,6 @@ internal static class AmethystMainMenuArt
         Sprites[0] = AmethystExternalResources.CreateSprite("MainMenuArt.png", "Amethyst.Resources.MainMenuArt.png");
         Sprites[1] = AmethystExternalResources.CreateSprite("MainMenuArt2.png", "Amethyst.Resources.MainMenuArt2.png");
         Sprites[2] = AmethystExternalResources.CreateSprite("MainMenuArt3.png", "Amethyst.Resources.MainMenuArt3.png");
-    }
-
-    private static Sprite LoadSprite(string resourceName)
-    {
-        try
-        {
-            Assembly asm = Assembly.GetExecutingAssembly();
-            using Stream s = asm.GetManifestResourceStream(resourceName);
-            if (s == null || s.Length <= 0 || s.Length > int.MaxValue) return null;
-
-            using MemoryStream buffer = new MemoryStream((int)s.Length);
-            s.CopyTo(buffer);
-            byte[] data = buffer.ToArray();
-
-            Texture2D tex = new Texture2D(2, 2, TextureFormat.ARGB32, false);
-            if (!ImageConversion.LoadImage(tex, data, false))
-            {
-                UnityEngine.Object.Destroy(tex);
-                return null;
-            }
-
-            tex.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontSaveInEditor;
-
-            Sprite sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f), PixelsPerUnit);
-            sprite.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontSaveInEditor;
-            return sprite;
-        }
-        catch { return null; }
     }
 }
 

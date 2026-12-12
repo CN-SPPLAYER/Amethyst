@@ -10,24 +10,18 @@ using UnityEngine;
 
 namespace Amethyst;
 
-
-
 internal static class AmethystAccess
 {
     private static readonly List<AccessEntry> Bans = new List<AccessEntry>();
     private static readonly List<AccessEntry> CloudBans = new List<AccessEntry>();
     private static readonly Dictionary<int, float> ActedAt = new Dictionary<int, float>();
     private const float ActCooldown = 6f;
-    private const float NotifyCooldown = 10f;
     private static readonly Dictionary<int, float> NotifiedAt = new Dictionary<int, float>();
     
     private static readonly HashSet<int> PuidMissingLogged = new HashSet<int>();
-    private static bool OnNotifyCooldown(int id) => NotifiedAt.TryGetValue(id, out float t) && Time.realtimeSinceStartup - t < NotifyCooldown;
-    private static void TouchNotify(int id) => NotifiedAt[id] = Time.realtimeSinceStartup;
     private static bool _loaded;
 
     private static string AmethystDir => AmethystPlatform.DataDir;
-    internal static string Dir => AmethystDir;
     private static string BanTxt => Path.Combine(AmethystDir, "BanList.txt");
     private static string CloudBanTxt => Path.Combine(AmethystDir, "CloudBanList.txt");
 
@@ -167,9 +161,6 @@ internal static class AmethystAccess
         return false;
     }
 
-    internal static bool IsBotPlatform(string raw)
-        => !string.IsNullOrEmpty(raw) && raw.IndexOf("bot", System.StringComparison.OrdinalIgnoreCase) >= 0;
-
     internal static bool AddBan(string name, string fc, string puid)
     {
         EnsureLoaded();
@@ -185,61 +176,6 @@ internal static class AmethystAccess
     {
         EnsureLoaded();
         if (RemoveByKey(CloudBans, key)) WriteTxt(CloudBanTxt, CloudBans);
-    }
-
-    internal static List<AccessEntry> AllBanEntries()
-    {
-        EnsureLoaded();
-        var list = new List<AccessEntry>(Bans);
-        for (int i = 0; i < CloudBans.Count; i++)
-            if (!Has(list, CloudBans[i].Code, CloudBans[i].Puid))
-                list.Add(CloudBans[i]);
-        return list;
-    }
-
-    internal static void RemoveAnyBan(string key)
-    {
-        RemoveBan(key);
-        RemoveCloudBan(key);
-    }
-
-    internal static bool AddFromText(string raw)
-    {
-        EnsureLoaded();
-        string s = (raw ?? string.Empty).Trim();
-        if (s.Length == 0) return false;
-
-        string[] p = s.Split('|');
-        string name = string.Empty;
-        string fc = string.Empty;
-        string puid = string.Empty;
-
-        if (p.Length >= 3)
-        {
-            name = p[0].Trim();
-            fc = p[1].Trim();
-            puid = p[2].Trim();
-        }
-        else if (p.Length == 2)
-        {
-            fc = p[0].Trim();
-            puid = p[1].Trim();
-        }
-        else
-        {
-            string v = p[0].Trim();
-            bool hex = v.Length == 32;
-            for (int i = 0; hex && i < v.Length; i++)
-            {
-                char c = v[i];
-                hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-            }
-            if (hex) puid = v;
-            else fc = v;
-        }
-
-        if (fc.Length == 0 && puid.Length == 0) return false;
-        return AddBan(name, fc, puid);
     }
 
     private static bool RemoveByKey(List<AccessEntry> list, string key)
@@ -482,40 +418,12 @@ internal static class AmethystAccess
         }
     }
 
-    private static readonly Dictionary<int, int> ViolationCounts = new Dictionary<int, int>();
-
     internal static void Act(InnerNetClient net, int clientId, string action, string who, string reason, bool silentToast = false, bool bypassThreshold = false)
     {
         string whoShow = AmethystColors.Name(net, clientId) ?? who;
         string act = (action ?? "Null").Trim().ToLowerInvariant();
 
         string plainName = StripColor(whoShow);
-
-        if (act == "kick" || act == "ban" || act == "errorkick")
-        {
-            if (!bypassThreshold)
-            {
-                int targetThreshold = 1;
-                try { if (AmethystConfig.CheaterActionThreshold != null) targetThreshold = Mathf.Clamp(AmethystConfig.CheaterActionThreshold.Value, 1, 8); } catch { }
-
-                ViolationCounts.TryGetValue(clientId, out int currentCount);
-                currentCount++;
-                ViolationCounts[clientId] = currentCount;
-
-                if (currentCount < targetThreshold)
-                {
-                    
-                    if (!silentToast) AmethystToast.Push(AmethystText.T("Protection"), AmethystText.T("Warned", whoShow, $"{reason} ({currentCount}/{targetThreshold})"), 5.0f, AmethystNotifyKind.Warning);
-                    return;
-                }
-            }
-            else
-            {
-                
-                ViolationCounts.TryGetValue(clientId, out int cur);
-                ViolationCounts[clientId] = cur + 1;
-            }
-        }
 
         switch (act)
         {
@@ -528,7 +436,6 @@ internal static class AmethystAccess
                 if (done)
                 {
                     AmethystDisconnect.RecordAction(clientId, false, reason, plainName);
-                    ViolationCounts.Remove(clientId);
                 }
                 if (!silentToast) AmethystToast.Push(AmethystText.T("Kick_2"), AmethystText.T("Kicked", whoShow, reason), 5.0f, AmethystNotifyKind.Warning);
                 break;
@@ -539,7 +446,6 @@ internal static class AmethystAccess
                 if (done)
                 {
                     AmethystDisconnect.RecordAction(clientId, false, reason, plainName);
-                    ViolationCounts.Remove(clientId);
                 }
                 if (!silentToast) AmethystToast.Push(AmethystText.T("ErrorKick"), AmethystText.T("Kicked", whoShow, reason), 5.0f, AmethystNotifyKind.Warning);
                 break;
@@ -550,7 +456,6 @@ internal static class AmethystAccess
                 if (done)
                 {
                     AmethystDisconnect.RecordAction(clientId, true, reason, plainName);
-                    ViolationCounts.Remove(clientId);
                 }
                 if (!silentToast) AmethystToast.Push(AmethystText.T("Ban_2"), AmethystText.T("Banned", whoShow, reason), 5.0f, AmethystNotifyKind.Danger);
                 break;
@@ -561,19 +466,9 @@ internal static class AmethystAccess
     internal static void ForgetViolations(int clientId)
     {
         if (clientId < 0) return;
-        ViolationCounts.Remove(clientId);
         ActedAt.Remove(clientId);
         NotifiedAt.Remove(clientId);
         PuidMissingLogged.Remove(clientId);
-    }
-
-    internal static void BanClient(InnerNetClient net, ClientData c)
-    {
-        if (c == null) return;
-        bool stored = AddBan(SafeName(c), SafeFc(c), SafePuid(c));
-        AmethystDisconnect.RecordAction(c.Id, true, AmethystText.T("BanList"), SafeName(c));
-        Kick(net, c.Id, stored);
-        AmethystToast.Push(AmethystText.T("BanList"), Show(c), 5.0f, AmethystNotifyKind.Danger);
     }
 
     private static string Show(ClientData c) => AmethystColors.Name(c) ?? SafeName(c);
@@ -599,87 +494,6 @@ internal static class AmethystAccess
         catch { return (s ?? string.Empty).Trim(); }
     }
 
-    private static bool IsValidFriendCode(string fc)
-    {
-        if (string.IsNullOrWhiteSpace(fc)) return false;
-        int sep = fc.LastIndexOf('#');
-        if (sep <= 0 || fc.Length - sep - 1 != 4) return false;
-        for (int i = sep + 1; i < fc.Length; i++)
-            if (!char.IsDigit(fc[i])) return false;
-        return true;
-    }
-
-    private static bool _platformDiagLogged;
-
-    private static bool IsGenericPlatformName(string name)
-        => string.Equals(name, "TESTNAME", System.StringComparison.Ordinal);
-
-    private static bool IsPlatformDataValid(ClientData client)
-    {
-        try
-        {
-            if (client == null || client.PlatformData == null) return true;
-            var pd = client.PlatformData;
-            string pname = (pd.PlatformName ?? string.Empty).Trim();
-            ulong xuid = pd.XboxPlatformId;
-            ulong psid = pd.PsnPlatformId;
-
-            switch ((int)pd.Platform)
-            {
-                case (int)Platforms.StandaloneEpicPC:
-                case (int)Platforms.StandaloneSteamPC:
-                case (int)Platforms.StandaloneMac:
-                case (int)Platforms.StandaloneItch:
-                case (int)Platforms.IPhone:
-                case (int)Platforms.Android:
-                    return IsGenericPlatformName(pname) && xuid == 0 && psid == 0;
-
-                case (int)Platforms.StandaloneWin10:
-                    return IsGenericPlatformName(pname) && xuid != 0 && psid == 0;
-
-                case (int)Platforms.Xbox:
-                    return !IsGenericPlatformName(pname)
-                        && pname.Length >= 1 && pname.Length <= 16
-                        && xuid != 0 && psid == 0;
-
-                case (int)Platforms.Playstation:
-                    return !IsGenericPlatformName(pname) && xuid == 0 && psid != 0;
-
-                case (int)Platforms.Switch:
-                    return !IsGenericPlatformName(pname) && xuid == 0 && psid == 0;
-
-                case 112:
-                    return xuid == 0 && psid == 0;
-
-                case 255:
-                    try
-                    {
-                        if (AmongUsClient.Instance != null && AmongUsClient.Instance.NetworkMode == NetworkModes.LocalGame)
-                            return true;
-                    }
-                    catch { }
-                    return xuid == 0 && psid == 0;
-
-                default:
-                    if (!_platformDiagLogged)
-                    {
-                        _platformDiagLogged = true;
-                        AmethystPlugin.Logger?.LogWarning("[PlatformGuard] unknown platform tag " + (int)pd.Platform + " (name '" + pname + "'), skipped");
-                    }
-                    return true;
-            }
-        }
-        catch (System.Exception ex)
-        {
-            if (!_platformDiagLogged)
-            {
-                _platformDiagLogged = true;
-                AmethystPlugin.Logger?.LogWarning("[PlatformGuard] validation error: " + ex.GetType().Name + ": " + ex.Message);
-            }
-            return true;
-        }
-    }
-
     internal static void Enforce(InnerNetClient net, ClientData client)
     {
         try
@@ -700,39 +514,11 @@ internal static class AmethystAccess
             }
             catch { }
 
-            if (AmethystConfig.InvalidFcGuard != null && AmethystConfig.InvalidFcGuard.Value
-                && !string.IsNullOrWhiteSpace(fc) && !IsValidFriendCode(fc)
-                && !OnNotifyCooldown(client.Id))
-            {
-                TouchNotify(client.Id);
-                AmethystToast.Push(AmethystText.T("Guard"), AmethystNotifyText.Body(Show(client), AmethystText.T("InvalidFC")), 5.0f, AmethystNotifyKind.Warning);
-                AmethystEventLog.Add($"{AmethystText.T("InvalidFC")}: {SafeName(client)}", AmethystNotifyKind.Warning, AmethystEventCat.Other);
-            }
-
-            bool platformSpoofCheck = AmethystConfig.AntiCheatOn
-                || (AmethystConfig.PlatformSpoofGuard != null && AmethystConfig.PlatformSpoofGuard.Value);
-
-            if (platformSpoofCheck
-                && !IsPlatformDataValid(client) && !OnNotifyCooldown(client.Id))
-            {
-                TouchNotify(client.Id);
-                AmethystToast.Push(AmethystText.T("Guard"), AmethystNotifyText.Body(Show(client), AmethystText.T("PlatformSpoof")), 5.0f, AmethystNotifyKind.Warning);
-                AmethystEventLog.Add($"{AmethystText.T("PlatformSpoof")}: {SafeName(client)}", AmethystNotifyKind.Warning, AmethystEventCat.Other);
-            }
-
             if (IsBanned(fc, puid))
             {
                 AmethystDisconnect.RecordAction(client.Id, true, AmethystText.T("BanList"), StripColor(Show(client)));
                 Kick(net, client.Id, true, true);
                 AmethystToast.Push(AmethystText.T("BanList"), Show(client), 5.0f, AmethystNotifyKind.Danger);
-                return;
-            }
-
-            if (AmethystConfig.BotGuard != null && AmethystConfig.BotGuard.Value && IsBotPlatform(SafePlatform(client)))
-            {
-                AmethystDisconnect.RecordAction(client.Id, true, AmethystText.T("Bot"), StripColor(Show(client)));
-                Kick(net, client.Id, true, true);
-                AmethystToast.Push(AmethystText.T("Guard"), AmethystNotifyText.Body(Show(client), AmethystText.T("Bot")), 5.0f, AmethystNotifyKind.Danger);
                 return;
             }
 
@@ -772,12 +558,6 @@ internal static class AmethystAccess
         }
         catch { }
         return null;
-    }
-
-    internal static string ClientName(InnerNetClient net, int clientId)
-    {
-        ClientData c = FindClient(net, clientId);
-        return c != null ? SafeName(c) : "#" + clientId;
     }
 
     internal static string PlatformOf(ClientData c)
@@ -820,12 +600,6 @@ internal static class AmethystAccess
     private static string SafePuid(ClientData c)
     {
         try { return (c.ProductUserId ?? string.Empty).Trim(); }
-        catch { return string.Empty; }
-    }
-
-    internal static string SafePlatform(ClientData c)
-    {
-        try { return c != null && c.PlatformData != null ? (c.PlatformData.PlatformName ?? string.Empty).Trim() : string.Empty; }
         catch { return string.Empty; }
     }
 

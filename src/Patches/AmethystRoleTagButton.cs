@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
@@ -140,28 +140,6 @@ internal static class AmethystRoleTagButton
         }
         catch { }
     }
-
-    internal static void Clear(MeetingHud hud)
-    {
-        if (hud == null || hud.playerStates == null) return;
-
-        for (int i = 0; i < hud.playerStates.Count; i++)
-        {
-            PlayerVoteArea pva = hud.playerStates[i];
-            if (pva == null || pva.transform == null) continue;
-
-            Transform t = pva.transform.FindChild(ButtonName);
-            if (t != null)
-            {
-                try { UnityEngine.Object.Destroy(t.gameObject); } catch { }
-            }
-        }
-
-        Buttons.Clear();
-        _boundHud = null;
-    }
-
-    internal static string Suffix(byte playerId) => AmethystRoleTagStore.Suffix(playerId);
 }
 
 [HarmonyPatch(typeof(MeetingHud), "Start")]

@@ -112,11 +112,6 @@ internal static class AmethystBodyShape
         NameTracked.Add(pc.GetInstanceID());
     }
 
-    private static void TakeNamePose(PlayerControl pc)
-    {
-        SnapshotName(pc);
-    }
-
     private static void SnapshotNameRaw(PlayerControl pc, bool allow)
     {
         if (!allow) return;
@@ -196,17 +191,6 @@ internal static class AmethystBodyShape
             for (int i = 0; i < all.Count; i++) SnapshotName(all[i]);
         }
         catch { }
-    }
-
-    internal static bool IsHnSSeeker(PlayerControl pc)
-    {
-        try
-        {
-            GameManager gm = GameManager.Instance;
-            return gm != null && gm.IsHideAndSeek()
-                && pc.Data != null && pc.Data.Role != null && pc.Data.Role.IsImpostor;
-        }
-        catch { return false; }
     }
 }
 

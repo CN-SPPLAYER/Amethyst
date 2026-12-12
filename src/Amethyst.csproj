@@ -7,13 +7,13 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <Version>1.2.5</Version>
-    <DisplayVersion>1.2.5</DisplayVersion>
+    <Version>1.2.6</Version>
+    <DisplayVersion>1.2.6</DisplayVersion>
     <Company>一只屑小紫</Company>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
-    <AssemblyVersion>1.2.5.0</AssemblyVersion>
-    <FileVersion>1.2.5.0</FileVersion>
+    <AssemblyVersion>1.2.6.0</AssemblyVersion>
+    <FileVersion>1.2.6.0</FileVersion>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
@@ -161,6 +161,10 @@
     <EmbeddedResource Include="Resources\Lang\en_US.json" LogicalName="Amethyst.Resources.Lang.en_US.json" />
     <EmbeddedResource Include="Resources\Lang\ru_RU.json" LogicalName="Amethyst.Resources.Lang.ru_RU.json" />
     <EmbeddedResource Include="Resources\Lang\zh_CN.json" LogicalName="Amethyst.Resources.Lang.zh_CN.json" />
+    <EmbeddedResource Include="Resources\LanguageData\mama_simplified\Translation.json" LogicalName="Amethyst.Resources.LanguageData.mama_simplified.json" />
+    <EmbeddedResource Include="Resources\LanguageData\mama_traditional\Translation.json" LogicalName="Amethyst.Resources.LanguageData.mama_traditional.json" />
+    <EmbeddedResource Include="Resources\LanguageData\wenyan_simplified\Translation.json" LogicalName="Amethyst.Resources.LanguageData.wenyan_simplified.json" />
+    <EmbeddedResource Include="Resources\LanguageData\wenyan_traditional\Translation.json" LogicalName="Amethyst.Resources.LanguageData.wenyan_traditional.json" />
 
     
     <EmbeddedResource Include="Resources\KeyGuide\KeyBindBackground.png" LogicalName="Amethyst.Resources.KeyGuide.KeyBindBackground.png" />
@@ -182,9 +186,6 @@
     <EmbeddedResource Include="Resources\Maps\tick.png" LogicalName="Amethyst.Resources.Maps.tick.png" />
     <EmbeddedResource Include="Resources\Maps\icon_sabotage.png" LogicalName="Amethyst.Resources.Maps.icon_sabotage.png" />
     <EmbeddedResource Include="Resources\Maps\icon_task.png" LogicalName="Amethyst.Resources.Maps.icon_task.png" />
-    <EmbeddedResource Include="Resources\Maps\DleksBanner.png" LogicalName="Amethyst.Resources.Maps.DleksBanner.png" />
-    <EmbeddedResource Include="Resources\Maps\DleksBanner-Icon.png" LogicalName="Amethyst.Resources.Maps.DleksBanner-Icon.png" />
-    <EmbeddedResource Include="Resources\Maps\DleksBanner-Wordart.png" LogicalName="Amethyst.Resources.Maps.DleksBanner-Wordart.png" />
   </ItemGroup>
 
 

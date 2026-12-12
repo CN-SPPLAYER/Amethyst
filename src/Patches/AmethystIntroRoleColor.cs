@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Reflection;
 using AmongUs.GameOptions;
@@ -13,8 +13,6 @@ namespace Amethyst.Patches;
 internal static class AmethystIntroRoleColor
 {
     private static bool _active;
-
-    internal static bool Active => _active;
     internal static void Begin() => _active = true;
     internal static void End() => _active = false;
 

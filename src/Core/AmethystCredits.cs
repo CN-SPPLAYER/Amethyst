@@ -1,4 +1,4 @@
-﻿namespace Amethyst;
+namespace Amethyst;
 
 internal sealed class CreditGroup
 {
@@ -26,15 +26,4 @@ internal static class AmethystCredits
             Members = new[] { "完了，没豆了", "海王星Neptune" },
         },
     };
-
-    internal static int Count
-    {
-        get
-        {
-            int n = 0;
-            for (int i = 0; i < Groups.Length; i++)
-                if (Groups[i].Members != null) n += Groups[i].Members.Length;
-            return n;
-        }
-    }
 }

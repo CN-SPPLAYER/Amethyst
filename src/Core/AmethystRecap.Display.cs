@@ -28,7 +28,6 @@ internal static partial class AmethystRecap
         }
     }
 
-
     internal static List<string> Rows()
     {
         var rows = new List<string>();
@@ -134,7 +133,6 @@ internal static partial class AmethystRecap
         }
     }
 
-
     internal static string WinnerRole(string name, int colorId, HashSet<byte> used)
     {
         foreach (RecapEntry e in _entries)
@@ -146,7 +144,6 @@ internal static partial class AmethystRecap
         return string.Empty;
     }
 
-
     private static string RoleText(RecapEntry e)
     {
         string alive = e.RoleAliveText;
@@ -157,7 +154,6 @@ internal static partial class AmethystRecap
 
         return string.IsNullOrEmpty(alive) ? dead : alive;
     }
-
 
     private static int CompareForDisplay(RecapEntry a, RecapEntry b)
     {
@@ -172,7 +168,6 @@ internal static partial class AmethystRecap
         return a.PlayerId.CompareTo(b.PlayerId);
     }
 
-
     private static string FitName(RecapEntry e, string faction)
     {
         string name = string.IsNullOrEmpty(e.Name) ? ("#" + e.PlayerId) : e.Name;
@@ -182,7 +177,6 @@ internal static partial class AmethystRecap
         if (room < 3f) room = 3f;
         return Truncate(name, room);
     }
-
 
     private static string Truncate(string text, float maxEm)
     {
@@ -203,7 +197,6 @@ internal static partial class AmethystRecap
         return text.Substring(0, cut) + "…";
     }
 
-
     private static float TaggedWidth(string text)
     {
         if (string.IsNullOrEmpty(text)) return 0f;
@@ -214,13 +207,10 @@ internal static partial class AmethystRecap
         return width;
     }
 
-
     private static float CharEm(char c) => c < 0x1100 ? 0.55f : 1f;
-
 
     private static string Pos(float em)
         => "<pos=" + em.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "em>";
-
 
     private static string StatusText(RecapEntry e)
     {
@@ -231,7 +221,6 @@ internal static partial class AmethystRecap
         }
         catch { return string.Empty; }
     }
-
 
     private static string DeathText(RecapEntry e)
     {
@@ -270,26 +259,8 @@ internal static partial class AmethystRecap
         catch { return string.Empty; }
     }
 
-
     private static string Tint(string key, string hex)
         => $"<color={hex}>{AmethystText.T(key)}</color>";
-
-
-    internal static string PlainText()
-    {
-        var sb = new StringBuilder();
-        if (!string.IsNullOrEmpty(ResultFaction))
-            sb.Append(AmethystText.T("RecapGameResult")).Append(": ").Append(StripTags(ResultFaction)).Append('\n');
-        if (!string.IsNullOrEmpty(ResultReason))
-            sb.Append(AmethystText.T("RecapWinReason")).Append(": ").Append(StripTags(ResultReason)).Append('\n');
-
-        List<string> rows = Rows();
-        for (int i = 0; i < rows.Count; i++)
-            sb.Append(StripTags(rows[i])).Append('\n');
-
-        return sb.ToString();
-    }
-
 
     private static string StripTags(string s)
     {

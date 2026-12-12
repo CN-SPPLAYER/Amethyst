@@ -328,11 +328,6 @@ internal static class AmethystFindGameUiColors
         go.SetUIColors(null, null, avoidGoName);
     }
 
-    internal static void SetUIColors(this GameObject go, Func<SpriteRenderer, bool> check = null, params string[] avoidGoName)
-    {
-        go.SetUIColors(null, check, avoidGoName);
-    }
-
     internal static void SetUIColors(this GameObject go, Color? color = null, Func<SpriteRenderer, bool> check = null, params string[] avoidGoName)
     {
         if (go == null) return; 

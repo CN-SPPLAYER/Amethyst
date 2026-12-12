@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using HarmonyLib;
 using InnerNet;
 using UnityEngine;
@@ -97,9 +97,6 @@ internal static class AmethystDisconnect
         catch { }
     }
 
-    internal static bool TryGetAction(int clientId, out bool ban, out string reason)
-        => TryGetAction(clientId, out ban, out reason, out _);
-
     internal static bool TryGetAction(int clientId, out bool ban, out string reason, out bool ours)
     {
         if (OurActions.TryGetValue(clientId, out OurAction a))
@@ -117,14 +114,6 @@ internal static class AmethystDisconnect
             }
         }
         ban = false; reason = null; ours = false; return false;
-    }
-
-    internal static void Forget(int clientId)
-    {
-        if (clientId < 0) return;
-        Reasons.Remove(clientId);
-        OurActions.Remove(clientId);
-        AnnouncedLeaves.Remove(clientId);
     }
 
     internal static void OnPlayerDisconnected(PlayerControl player)

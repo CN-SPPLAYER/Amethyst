@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using AmongUs.GameOptions;
+using Amethyst.Api;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
@@ -68,24 +68,7 @@ internal static class AmethystLiveVoteReveal
         return false;
     }
 
-    internal static bool IsSoul()
-    {
-        try
-        {
-            PlayerControl local = PlayerControl.LocalPlayer;
-            if (local == null || local.Data == null) return false;
-            if (!local.Data.IsDead) return false;
-
-            RoleTypes role = local.Data.RoleType;
-            if (role == RoleTypes.GuardianAngel || role == RoleTypes.SpiritGuide) return false;
-
-            return true;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
+    internal static bool IsSoul() => AmethystApi.LocalIsFreeSoul;
 
     private static string NameOf(byte id)
     {

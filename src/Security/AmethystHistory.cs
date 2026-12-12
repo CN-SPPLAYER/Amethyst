@@ -27,10 +27,8 @@ internal static class AmethystHistory
     private static string Dir => AmethystPlatform.DataDir;
 
     internal static string PlayerTxt => Path.Combine(Dir, "PlayerHistory.txt");
-    internal static string CheatTxt => Path.Combine(Dir, "CheatHistory.txt");
 
     private const string PlayerHeader = "# Amethyst 玩家历史 / Player history  ——  时间 | 事件 | 名字 | 好友码 | PUID | 平台 | 等级";
-    private const string CheatHeader = "# Amethyst 作弊历史 / Cheat history  ——  时间 | 名字 | 好友码 | PUID | 平台 | 原因";
 
     internal static KnownPlayer Lookup(string fc, string puid)
     {
@@ -67,18 +65,6 @@ internal static class AmethystHistory
                 lock (Gate) { Remember(fc, puid, name, platform, level, time); }
             }
             catch { }
-        }
-        catch { }
-    }
-
-    internal static void Cheat(string name, string fc, string puid, string platform, string reason)
-    {
-        try
-        {
-            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(fc) && string.IsNullOrEmpty(puid)) return;
-
-            Append(CheatTxt, CheatHeader,
-                $"{Now()} | {Clean(name)} | {Clean(fc)} | {Clean(puid)} | {Clean(platform)} | {Clean(reason)}");
         }
         catch { }
     }

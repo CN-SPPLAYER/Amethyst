@@ -56,31 +56,6 @@ internal static class AmethystDeadRoleReveal
         }
     }
 
-    internal static bool ShouldReveal(PlayerControl target)
-    {
-        try
-        {
-            if (target == null || target.Data == null) return false;
-
-            AmongUsClient net = AmongUsClient.Instance;
-            if (net == null || !net.IsGameStarted) return false;
-            if (ShipStatus.Instance == null) return false;
-            if (LobbyBehaviour.Instance != null) return false;
-
-            PlayerControl local = PlayerControl.LocalPlayer;
-            if (local == null || local.Data == null) return false;
-            if (!local.Data.IsDead) return false;
-
-            if (!AmethystPlayerCacheStore.LocalIsCrewmateGhost) return false;
-
-            return AmethystConfig.ShowRolesWhenDead.Value;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     private static string RoleHex(RoleBehaviour role)
     {
         try
@@ -320,29 +295,5 @@ internal static class AmethystDeadRoleReveal
         catch { }
         return 0f;
     }
-
-    internal static PlayerControl FindPlayer(byte playerId)
-    {
-        try
-        {
-            var all = PlayerControl.AllPlayerControls;
-            if (all == null) return null;
-
-            for (int i = 0; i < all.Count; i++)
-            {
-                PlayerControl pc = all[i];
-                if (pc != null && pc.PlayerId == playerId) return pc;
-            }
-        }
-        catch { }
-
-        return null;
-    }
 }
-
-
-
-
-
-
 

@@ -137,13 +137,6 @@ internal static class AmethystIcons
 
 		internal Texture2D ToTexture()
 		{
-			//IL_000e: Unknown result type (might be due to invalid IL or missing references)
-			//IL_0013: Unknown result type (might be due to invalid IL or missing references)
-			//IL_001b: Unknown result type (might be due to invalid IL or missing references)
-			//IL_0022: Unknown result type (might be due to invalid IL or missing references)
-			//IL_002a: Expected O, but got Unknown
-			//IL_006b: Unknown result type (might be due to invalid IL or missing references)
-			//IL_0070: Unknown result type (might be due to invalid IL or missing references)
 			Texture2D val = new Texture2D(_n, _n, (TextureFormat)4, false)
 			{
 				hideFlags = (HideFlags)61,
@@ -161,26 +154,12 @@ internal static class AmethystIcons
 		}
 	}
 
-	private const int Size = 48;
-
 	private static readonly Dictionary<AmethystIcon, Texture2D> Cache = new Dictionary<AmethystIcon, Texture2D>();
 
 	private static GUIStyle _style;
 
 	internal static void Draw(AmethystIcon icon, Rect r, Color color)
 	{
-		//IL_0026: Unknown result type (might be due to invalid IL or missing references)
-		//IL_002b: Unknown result type (might be due to invalid IL or missing references)
-		//IL_002c: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0032: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0038: Unknown result type (might be due to invalid IL or missing references)
-		//IL_003e: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0044: Unknown result type (might be due to invalid IL or missing references)
-		//IL_004b: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0055: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0065: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0007: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0011: Expected O, but got Unknown
 		if (_style == null)
 		{
 			_style = new GUIStyle();

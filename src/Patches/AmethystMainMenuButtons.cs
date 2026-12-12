@@ -11,19 +11,16 @@ internal static class AmethystMainMenuButtons
     private static PassiveButton Template;
     private static PassiveButton GitHubButton;
     private static PassiveButton QQGroupButton;
-    private static PassiveButton ReportButton;
     private static PassiveButton UpdateButton;
 
     private const string GitHubUrl = "https://github.com/CN-SPPLAYER/Amethyst";
-    private const string ReportUrl = "https://api2.elauk.top/acban/submit";
     private const string QQGroupNumber = "1031096791";
 
     private const float RowY = -1.3f;
     private const float ButtonSpacing = 1.8f;
     private const float GitHubX = -2.3f;
     private const float QQGroupX = -0.5f;
-    private const float ReportX = QQGroupX + ButtonSpacing;
-    private const float UpdateX = ReportX + ButtonSpacing;
+    private const float UpdateX = QQGroupX + ButtonSpacing;
 
     internal static bool ShowUpdateButton => !AmethystPlatform.IsAndroid;
 
@@ -65,19 +62,6 @@ internal static class AmethystMainMenuButtons
         }
         if (QQGroupButton != null) UpdateLabel(QQGroupButton, AmethystText.T("QQGroup"));
 
-        if (!ReportButton || !ReportButton.gameObject)
-        {
-            ReportButton = CreateButton(
-                "ReportButton",
-                new Vector3(ReportX, RowY, 1f),
-                new Color32(196, 60, 60, 255),
-                new Color32(240, 110, 110, 255),
-                () => OpenLink(ReportUrl, AmethystText.T("ReportCheater")),
-                AmethystText.T("ReportCheater"));
-            EnableAutoShrink(ReportButton);
-        }
-        if (ReportButton != null) UpdateLabel(ReportButton, AmethystText.T("ReportCheater"));
-
         if (ShowUpdateButton && (!UpdateButton || !UpdateButton.gameObject))
         {
             UpdateButton = CreateButton(
@@ -103,8 +87,6 @@ internal static class AmethystMainMenuButtons
                 GitHubButton.gameObject.SetActive(true);
             if (QQGroupButton != null && QQGroupButton.gameObject != null)
                 QQGroupButton.gameObject.SetActive(true);
-            if (ReportButton != null && ReportButton.gameObject != null)
-                ReportButton.gameObject.SetActive(true);
             if (UpdateButton != null && UpdateButton.gameObject != null)
                 UpdateButton.gameObject.SetActive(ShowUpdateButton && AmethystUpdater.UpdateAvailable);
 

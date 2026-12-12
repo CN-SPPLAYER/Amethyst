@@ -8,6 +8,8 @@ namespace Amethyst.Patches;
 [HarmonyPatch(typeof(FreeplayPopover), "Show")]
 internal static class AmethystFreeplayDleksPatch
 {
+    internal static bool FreeplayDleks;
+
     private static FreeplayPopover _lastInstance;
 
     [HarmonyPriority(Priority.Last)]
@@ -67,5 +69,37 @@ internal static class AmethystFreeplayDleksPatch
     private static void SwapPositions(UnityEngine.Component one, UnityEngine.Component two)
     {
         (one.transform.position, two.transform.position) = (two.transform.position, one.transform.position);
+    }
+}
+
+[HarmonyPatch(typeof(FreeplayPopover), nameof(FreeplayPopover.OnMapButtonPressed))]
+internal static class AmethystFreeplayMapButtonPatch
+{
+    [HarmonyPrefix]
+    private static void Prefix([HarmonyArgument(0)] FreeplayPopoverButton button)
+    {
+        try
+        {
+            AmethystFreeplayDleksPatch.FreeplayDleks = button != null && button.map == MapNames.Dleks;
+        }
+        catch (Exception)
+        {
+        }
+    }
+}
+
+[HarmonyPatch(typeof(FreeplayPopover), nameof(FreeplayPopover.PlayMap))]
+internal static class AmethystFreeplayMapSelectPatch
+{
+    [HarmonyPrefix]
+    private static void Prefix([HarmonyArgument(0)] MapNames map)
+    {
+        try
+        {
+            AmethystFreeplayDleksPatch.FreeplayDleks = map == MapNames.Dleks;
+        }
+        catch (Exception)
+        {
+        }
     }
 }

@@ -55,26 +55,6 @@ internal static class AmethystRoleAlgorithm
         catch { }
     }
 
-    private static void Shuffle(List<PlayerControl> players)
-    {
-        if (players == null || players.Count < 2) return;
-        IRng rng = NewRng();
-        for (int i = players.Count - 1; i > 0; i--)
-        {
-            int j = rng.Next(0, i + 1);
-            if (i == j) continue;
-            PlayerControl tmp = players[i];
-            players[i] = players[j];
-            players[j] = tmp;
-        }
-    }
-
-    internal static bool IsImp(PlayerControl p)
-    {
-        try { return p != null && p.Data != null && p.Data.Role != null && p.Data.Role.IsImpostor; }
-        catch { return false; }
-    }
-
     private sealed class SystemRng : IRng
     {
         private readonly System.Random _rng = new System.Random();

@@ -9,12 +9,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
     private const float ScanInterval = 0.5f;
     private const float PendingTimeout = 8f;
 
-    private static readonly string[] SusTokens =
-    {
-        "menu", "mod", "cheat", "hack", "inject", "trainer", "aimbot", "godmode",
-        "esp", "exploit", "njord", "meow", "sus", "aura", "xenon", "nexus",
-    };
-
     private readonly HashSet<int> _known = new HashSet<int>();
     private readonly Dictionary<int, float> _pending = new Dictionary<int, float>();
     private readonly List<int> _live = new List<int>();
@@ -184,12 +178,9 @@ public sealed class AmethystJoinDetector : MonoBehaviour
         }
         catch { }
 
-        bool sus = IsSuspicious(raw);
         string levelStr = AmethystText.IsChinese ? $"{level}级" : $"{AmethystText.T("Lv")}{level}";
         string tail = $"{levelStr} · {platform}";
         if (raw.Length > 0) tail += $" · {raw}";
-
-        bool known = false;
 
         string fc = string.Empty, puid = string.Empty;
         try { fc = client.FriendCode ?? string.Empty; } catch { }
@@ -198,8 +189,8 @@ public sealed class AmethystJoinDetector : MonoBehaviour
         if (fc.Length > 0) extra += " · FC " + fc;
         if (puid.Length > 0) extra += " · PUID " + puid;
 
-        AmethystNotifyKind kind = sus ? AmethystNotifyKind.Danger : known ? AmethystNotifyKind.Warning : AmethystNotifyKind.Info;
-        string mark = sus ? "⚠ " : known ? "☺ ＋ " : "＋ ";
+        AmethystNotifyKind kind = AmethystNotifyKind.Info;
+        string mark = "＋ ";
         string nameShow = AmethystColors.Name(client) ?? name;
         
         AmethystEventLog.Add(mark + nameShow + " " + AmethystText.T("Joined") + " · " + tail + extra, kind, AmethystEventCat.Join);
@@ -323,15 +314,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
         if (raw.Equals("TESTNAME", System.StringComparison.OrdinalIgnoreCase)) return string.Empty;
 
         return Trim(raw, 24);
-    }
-
-    private static bool IsSuspicious(string raw)
-    {
-        if (string.IsNullOrEmpty(raw)) return false;
-        string lower = raw.ToLowerInvariant();
-        for (int i = 0; i < SusTokens.Length; i++)
-            if (lower.Contains(SusTokens[i])) return true;
-        return false;
     }
 
     private static string Trim(string value, int max)

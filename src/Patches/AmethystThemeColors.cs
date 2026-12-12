@@ -36,25 +36,40 @@ internal static class AmethystThemeColors
         if (__instance == null) return;
 
         Color over = __instance.OverColor;
-        if (Same(over, AcceptedGreen) || Same(over, Palette.AcceptedGreen))
+        if (Same(over, AcceptedGreen) || Same(over, OptionOn) || Same(over, Palette.AcceptedGreen))
             __instance.OverColor = AmethystStyle.AccentHover;
+    }
+
+    [HarmonyPatch(typeof(ButtonRolloverHandler), nameof(ButtonRolloverHandler.DoMouseOut))]
+    [HarmonyPrefix]
+    private static void DoMouseOut_Prefix(ButtonRolloverHandler __instance)
+    {
+        if (__instance == null) return;
+
+        Color outColor = __instance.OutColor;
+        if (Same(outColor, AcceptedGreen) || Same(outColor, OptionOn) || Same(outColor, Palette.AcceptedGreen))
+            __instance.OutColor = AmethystStyle.AccentOn;
     }
 
     [HarmonyPatch(typeof(ButtonRolloverHandler), nameof(ButtonRolloverHandler.ChangeOutColor))]
     [HarmonyPrefix]
     private static void ChangeOutColor_Prefix(ref Color color)
     {
-        if (Same(color, OptionOn)) color = AmethystStyle.AccentOn;
+        if (Same(color, OptionOn) || Same(color, AcceptedGreen) || Same(color, Palette.AcceptedGreen))
+            color = AmethystStyle.AccentOn;
     }
 
-    [HarmonyPatch(typeof(Palette), nameof(Palette.AcceptedGreen), MethodType.Getter)]
-    [HarmonyPrefix]
-    private static bool AcceptedGreen_Prefix(ref Color __result)
+    [HarmonyPatch(typeof(ButtonRolloverHandler), nameof(ButtonRolloverHandler.SetEnabledColors))]
+    [HarmonyPostfix]
+    private static void SetEnabledColors_Postfix(ButtonRolloverHandler __instance)
     {
-        Color color = AmethystStyle.AccentOn;
-        color.a = 1f;
-        __result = color;
-        return false;
+        if (__instance == null) return;
+
+        if (Same(__instance.OutColor, AcceptedGreen) || Same(__instance.OutColor, OptionOn))
+            __instance.OutColor = AmethystStyle.AccentOn;
+
+        if (Same(__instance.OverColor, AcceptedGreen) || Same(__instance.OverColor, OptionOn))
+            __instance.OverColor = AmethystStyle.AccentHover;
     }
 
     [HarmonyPatch(typeof(ToggleButtonBehaviour), nameof(ToggleButtonBehaviour.UpdateText))]

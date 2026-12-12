@@ -22,6 +22,20 @@ internal static partial class AmethystConfig
         AccessBanEnabled = config.Bind("Guard", "AccessBanEnabled", true, "Kick/ban players from the ban list on join.");
         CloudBanEnabled = config.Bind("Guard", "CloudBanEnabled", true, "Kick/ban players from the cloud ban list on join.");
         BanList = config.Bind("Guard", "BanList", "", "Ban list (FriendCode, comma-separated).");
+        AntiCheat = config.Bind("AntiCheat", "Enabled", true, "Enable RPC and game-data validation.");
+        AntiCheatAction = config.Bind("AntiCheat", "Action", "Null", "Action on a detected cheater: Null, Kick, ErrorKick, Ban.");
+        AntiCheatNotify = config.Bind("AntiCheat", "Notify", true, "Show a notification when a check triggers.");
+        AntiCheatDiscard = config.Bind("AntiCheat", "Discard", true, "Block the invalid RPC or game-data message.");
+        AntiCheatPlatform = config.Bind("AntiCheat", "PlatformSpoof", true, "Detect spoofed platform data on player start.");
+        CheatActionThreshold = config.Bind("AntiCheat", "ViolationLimit", 3, "How many violations by the same player before kick or ban (1-8).");
+        CheatActionThreshold.Value = Mathf.Clamp(CheatActionThreshold.Value, 1, 8);
+        AntiCrashProtect = config.Bind("AntiCheat", "AntiCrash", true, "Block reports while the match is still loading.");
+        AntiKickProtect = config.Bind("AntiCheat", "AntiKick", true, "Block the VentilationSystem kick exploit and vote-kick abuse.");
+        AntiOverloadProtect = config.Bind("AntiCheat", "AntiOverload", true, "Hardening against oversized, malformed and allocation-flood messages.");
+        BlockServerTeleportsProtect = config.Bind("AntiCheat", "BlockServerTeleports", true, "Ignore SnapTo RPCs sent for your own player.");
+        BlockUnauthorizedUpdatesProtect = config.Bind("AntiCheat", "BlockUnauthorizedUpdates", true, "Drop system and door updates sent by non-hosts.");
+        BypassDisconnectPenaltyProtect = config.Bind("AntiCheat", "BypassDisconnectPenalty", true, "Clear the local disconnect-penalty points.");
+        ForceDtlsProtect = config.Bind("AntiCheat", "ForceDtls", true, "Force DTLS on the network endpoint.");
         MinLevelEnabled = config.Bind("Guard", "MinLevelEnabled", false, "React to players below the minimum level.");
         MinLevel = config.Bind("Guard", "MinLevel", 1, "Minimum level.");
         MinLevel.Value = Mathf.Clamp(MinLevel.Value, 1, 500);
@@ -30,78 +44,12 @@ internal static partial class AmethystConfig
         MaxLevel = config.Bind("Guard", "MaxLevel", 500, "Maximum level.");
         MaxLevel.Value = Mathf.Clamp(MaxLevel.Value, 1, 999);
         MaxLevelAction = config.Bind("Guard", "MaxLevelAction", "Kick", "Action on high level: Kick, Ban.");
-        RpcGuard = config.Bind("Guard", "RpcGuard", true, "Detect impossible RPCs by role/map (sabotage as crew, illegal vent, etc.).");
-        DropRPC = config.Bind("Guard", "DropRPC", true, "Drop blocked RPCs when you are host. Off-host this is forced off.");
-        RpcGuardAction = config.Bind("Guard", "RpcGuardAction", "Kick", "Action on the cheater: Null, Warn, Kick, Ban.");
-        RpcFloodDetect = config.Bind("Guard", "RpcFloodDetect", true, "Notify-only RPC flood detection (never blocks or kicks).");
-        RpcGuardPlayer = config.Bind("Guard", "RpcGuardPlayer", true, "Notify-only RPC flood detection (never blocks or kicks).");
-        UnknownRpcGuard = config.Bind("Guard", "UnknownRpcGuard", true, "Reject RPCs delivered to the wrong net object. Unknown RPC IDs are always allowed (game updates add new IDs).");
-        RpcGuardVent = config.Bind("Guard", "RpcGuardVent", true, "Notify-only RPC flood detection (never blocks or kicks).");
-        RpcGuardShip = config.Bind("Guard", "RpcGuardShip", true, "Notify-only RPC flood detection (never blocks or kicks).");
-        RpcGuardVoteBan = config.Bind("Guard", "RpcGuardVoteBan", true, "Notify-only RPC flood detection (never blocks or kicks).");
-        RpcGameDataCheck = config.Bind("Guard", "RpcGameDataCheck", true, "Notify-only RPC flood detection (never blocks or kicks).");
         
-        RpcFloodThreshold = config.Bind("Guard", "RpcFloodThreshold", 25, "RPCs per second from one client before a suspicion toast.");
         
-        RpcFloodThreshold.Value = Mathf.Clamp(RpcFloodThreshold.Value, 25, 500);
-        AntiBanHost = config.Bind("Guard", "AntiBanHost", true, "As host, punish the sender of the ban/crash exploit.");
-        AntiBanHostAction = config.Bind("Guard", "AntiBanHostAction", "Ban", "Action on the sender: Null, Warn, Kick, Ban.");
-        KickFortegreen = config.Bind("Guard", "KickFortegreen", true, "Host: kick players with the Fortegreen color.");
-        BlockFakeMeetings = config.Bind("Guard", "BlockFakeMeetings", true, "Block fake meeting UI in the lobby (spoofed MeetingHud).");
-        HsSabotageGuard = config.Bind("Guard", "HsSabotageGuard", true, "Hide & Seek rules: report, doors, seeker venting, sabotage. Works without the main RPC guard.");
-        VentHostRules = config.Bind("Guard", "VentHostRules", true, "As HOST: detect abnormal vent/pipe use (vent in meeting, vent without vent-right, fake vent id, venting on another player's behalf). Needs RpcGuard.");
-        VentClientRules = config.Bind("Guard", "VentClientRules", true, "As NON-HOST: also run the abnormal vent/pipe detection (local notice only, cannot drop or punish from the server side).");
-        SpawnFloodGuard = config.Bind("Guard", "SpawnFloodGuard", true, "Trim a spawn flood (many spawns on one frame) to stop freezes/crashes. 5s grace after join/game start.");
-        FastKillGuard = config.Bind("Guard", "FastKillGuard", true, "Enable fast kill detection (kill cooldown violation).");
-        FastKillWindow = config.Bind("Guard", "FastKillWindow", 8f, "Seconds after a completed kill during which the same player may not kill a DIFFERENT player. Repeated attempts on the same target are ignored (high-latency double clicks). A kill on a different target inside the window is dropped and flagged. 0 disables. This value is used in CLASSIC modes only; in Hide N Seek the threshold is forced to 0.01s (impostor kill cooldown there is 1s) and switches back automatically.");
-        PlatformSpoofGuard = config.Bind("Guard", "PlatformSpoofGuard", true, "Detect invalid/spoofed platform data on player join.");
-        InvalidFcGuard = config.Bind("Guard", "InvalidFcGuard", false, "Detect invalid friend code format on player join.");
-        BotGuard = config.Bind("Guard", "BotGuard", false, "Detect bot platform signatures on player join.");
-        CheaterActionThreshold = config.Bind("Guard", "CheaterActionThreshold", 3, "How many violations by the same player before kick/ban action is triggered (1-8).");
-        CheaterActionThreshold.Value = Mathf.Clamp(CheaterActionThreshold.Value, 1, 8);
 
-        VentTpProtect = config.Bind("Guard", "VentTpProtect", true, "Block forced vent teleport/boot aimed at you.");
-        ZiplineProtect = config.Bind("Guard", "ZiplineProtect", true, "Block forced zipline rides aimed at you.");
-
-        CheckSabotageRepair = config.Bind("Guard", "CheckSabotageRepair", true, "Validate that sabotage repairs come from a player standing near the console.");
         
-        SabotageRepairDistance = config.Bind("Guard", "SabotageRepairDistance", 3.5f, "Max distance (world units) from a console for a valid repair.");
-
-        DoorSpamGuard = config.Bind("Guard", "DoorSpamGuard", true, "Allow only one CloseDoorsOfType per 0.01s burst; block the rest (one-key close-all cheat).");
-
-        BlockLargeGameMessages = config.Bind("Guard", "BlockLargeGameMessages", true, "Drop oversized GameData packets (>1400 B) to stop large-message crash/overload attacks.");
-        BlockInvalidGameDataTypes = config.Bind("Guard", "BlockInvalidGameDataTypes", true, "Drop GameData sub-messages with an invalid/malformed type tag.");
-        BlockVotingCompleteOverload = config.Bind("Guard", "BlockVotingCompleteOverload", true, "Guard MeetingHud.VotingComplete against an oversized voter-array (memory-allocation) overload.");
-
-        VoteKickProtect = config.Bind("Guard", "VoteKickProtect", true,
-            "As HOST: block vote-kicks in the lobby (drop the vote, and optionally punish the voter). Off-host this can do nothing - only the host owns the vote count.");
-        VoteKickAction = config.Bind("Guard", "VoteKickAction", "Warn",
-            "Action on the vote-kicker: Null, Warn, Kick, Ban. Kick/Ban still respect CheaterActionThreshold.");
-
-        BlockDataFlood = config.Bind("Guard", "BlockDataFlood", true,
-            "Drop phantom/oversized DATA object streams: a DATA message whose object id stays unknown for >3s, or more than 40 DATA messages per second (object-flood freeze protection).");
-
-        ForeignModDetect = config.Bind("Guard", "ForeignModDetect", true,
-            "Identify other mods: known RPC-id table + generic heuristic (RPC id >= 90 announcing a signature/version) + unknown-high-RPC fallback.");
-
-        ForceDtls = config.Bind("Guard", "ForceDtls", true,
-            "Force DTLS so network traffic is encrypted (InnerNetClient.SetEndpoint).");
-        BlockServerTeleports = config.Bind("Guard", "BlockServerTeleports", true,
-            "Block position updates (SnapTo RPC) that the server/host sends for YOUR player, so nobody can teleport you.");
-        BlockUnauthorizedUpdates = config.Bind("Guard", "BlockUnauthorizedUpdates", true,
-            "As a client: drop UpdateSystem / CloseDoorsOfType RPCs. Only the host may send these; otherwise a cheater can desync your game state.");
-        ReportDeadBodyCrashGuard = config.Bind("Guard", "ReportDeadBodyCrashGuard", true,
-            "Block ReportDeadBody while the match is still loading. Sending it there makes the host end the game and the lobby gets deleted.");
-
-        HardenPackedUInt = config.Bind("Guard", "HardenPackedUInt", true,
-            "Use a hardened packed-uint deserializer that stops at the end of the buffer instead of reading past it.");
-
-        HostOnlyRpcKickGuard = config.Bind("Guard", "HostOnlyRpcKickGuard", true,
-            "Block the host-only RPC kick exploit (forged Ventilation UpdateSystem aimed at you).");
         EventConsole = config.Bind("Events", "EventConsole", false, "Show the event console window.");
         EventFilterMask = config.Bind("Events", "EventFilterMask", 127, "Event filter bitmask for the console.");
-        SecurityNotify = config.Bind("Events", "SecurityNotify", true, "Notify on security actions (ban, kick, etc.).");
-
         var legacyFpsUnlock = config.Bind("QoL", "UnlockFps240", false, "Legacy frame rate option used for migration.");
         FpsLimit = config.Bind("QoL", "FpsLimit", 60, "Frame rate cap (60-240).");
         var fpsCapMigrated = config.Bind("QoL", "FpsCapMigrated", false, "Legacy frame rate settings migrated.");
@@ -122,7 +70,6 @@ internal static partial class AmethystConfig
         FestiveDecor = config.Bind("Other", "FestiveDecor", 0, "Map decorations: 0 vanilla, 1 Halloween, 2 anniversary.");
         FestiveDecor.Value = Mathf.Clamp(FestiveDecor.Value, 0, 2);
         UnlockMatchKickBan = config.Bind("Guard", "UnlockMatchKickBan", true, "As host, allow kick/ban during the match.");
-        BlockEarlyMeetings = config.Bind("Guard", "BlockEarlyMeetings", true, "Block meetings and reports during the first 15 seconds after host starts the game (including countdown).");
         NoWinConditions = config.Bind("Host", "NoWinConditions", false, "Disable win-condition checks (the game won't end by itself).");
         BetterChat = config.Bind("Chat", "BetterChat", true, "Better chat: richer input, copy/paste, bubble animation.");
         DarkChatTheme = config.Bind("Chat", "DarkChatTheme", true, "Dark chat theme matching the mod colors.");
@@ -150,12 +97,9 @@ internal static partial class AmethystConfig
         PingShowHost = config.Bind("Other", "PingShowHost", true, "Better ping display: show the host's name.");
         BetterCooldownDisplay = config.Bind("Other", "BetterCooldownDisplay", true, "Use improved cooldown colors and values.");
         UnlockAllCosmetics = config.Bind("Other", "UnlockAllCosmetics", false, "Unlock all cosmetics (hats, skins, pets, visors, nameplates).");
-        BypassDisconnectPenalty = config.Bind("Guard", "BypassDisconnectPenalty", true, "Prevent host temporary account ban exploit: drop rapid StartGame packets (3+ within 0.05s) and clear ban points.");
-        DetectHostTempBan = config.Bind("Guard", "DetectHostTempBan", true, "Detect host temporary account ban exploit and show a warning notification.");
         RoomInfoDisplay = config.Bind("Other", "RoomInfoDisplay", true, "Find Game: show host name, host platform and room code on each lobby row.");
         RoomSortByPlayerCount = config.Bind("Other", "RoomSortByPlayerCount", true, "Find Game: sort lobby rows by player count (most crowded first), then by host name (reference: BetterAmongUs 1.3.4 row sorting).");
         ExpandLobbySearch = config.Bind("Other", "ExpandLobbySearch", true, "Find Game: show up to 10 lobbies in a scrollable list (applies after reopening the Find Game screen).");
-        ModClientDetection = config.Bind("Other", "ModClientDetection", true, "Detect compatible mod clients. Other mod clients may also see that you use this feature.");
         ShowRolesWhenDead = config.Bind("Other", "ShowRolesWhenDead", true, "After you die as a Crewmate Ghost, show everyone's role above their name (impostors also show kill count). Not shown for other dead roles (Guardian Angel, Spirit Guide, Impostor Ghost) - they can still act on the living.");
         LiveVoteReveal = config.Bind("Other", "LiveVoteReveal", true, "While dead as a Crewmate Ghost or Impostor Ghost (not Guardian Angel, not Spirit Guide), list who voted for whom the moment each vote is cast, instead of waiting for the meeting result. Individual votes are only known to the host: the server never broadcasts them before the meeting ends, so this takes effect when you are the host.");
         ShowVotedForWhom = config.Bind("Other", "ShowVotedForWhom", true, "While dead (not Guardian Angel, not Spirit Guide), the meeting result shows each ballot: who voted for whom, and who skipped. Un-anonymises the vote summary on your own client only.");
@@ -186,8 +130,18 @@ internal static partial class AmethystConfig
             "Restore the lobby ambient/music volume after meetings and games, so it no longer stays quiet after entering a game.");
         MuteLobbyMusic = config.Bind("Other", "MuteLobbyMusic", false,
             "Lobby only: mute the lobby background music.");
-        ForceAirshipMeetingSound = config.Bind("Other", "ForceAirshipMeetingSound", true,
-            "All maps: use the Airship meeting sound.");
+        var legacyAirshipMeetingSound = config.Bind("Other", "ForceAirshipMeetingSound", false,
+            "Legacy switch that forced the Airship meeting sound on every map; read once to migrate MeetingSound.");
+        var meetingSoundMigrated = config.Bind("Other", "MeetingSoundMigrated", false,
+            "Legacy meeting sound settings migrated.");
+        MeetingSound = config.Bind("Other", "MeetingSound", 0,
+            "Meeting sound: 0 vanilla (each map keeps its own), 1 The Skeld, 2 Mira HQ, 3 Polus, 4 The Airship, 5 The Fungle.");
+        if (!meetingSoundMigrated.Value)
+        {
+            if (legacyAirshipMeetingSound.Value) MeetingSound.Value = (int)MapNames.Airship;
+            meetingSoundMigrated.Value = true;
+        }
+        MeetingSound.Value = Mathf.Clamp(MeetingSound.Value, 0, 5);
         WinnerRoleReveal = config.Bind("Other", "WinnerRoleReveal", true,
             "On the game-over screen, show the winning players' role under their name.");
         LobbyPlayerInfo = config.Bind("Other", "LobbyPlayerInfo", true,
@@ -197,14 +151,6 @@ internal static partial class AmethystConfig
         SlowJoinSeconds = config.Bind("Guard", "SlowJoinSeconds", 5f,
             "Seconds to wait for a joining player's data before kicking them (KickSlowJoiners).");
         SlowJoinSeconds.Value = Mathf.Clamp(SlowJoinSeconds.Value, 1f, 30f);
-        RejoinGuard = config.Bind("Guard", "RejoinGuard", 0, "Host: act on players who repeatedly leave and rejoin the lobby (0 off, 1 warn, 2 kick, 3 session ban - never added to the ban list).");
-        RejoinGuardOn = config.Bind("Guard", "RejoinGuardOn", false, "Ban players who repeatedly leave and rejoin the lobby (session ban, never added to the ban list).");
-        var rejoinGuardMigrated = config.Bind("Guard", "RejoinGuardMigrated", false, "Legacy rejoin guard mode migrated.");
-        if (!rejoinGuardMigrated.Value)
-        {
-            if (RejoinGuard.Value != 0) RejoinGuardOn.Value = true;
-            rejoinGuardMigrated.Value = true;
-        }
 
         PerfLowLoad = config.Bind("Performance", "LowLoadMode", true,
             "Performance: round-robin player updates under load -- only one player is fully updated per frame, the rest are skipped (reference: EndlessHostRoles LowLoadMode).");
@@ -223,11 +169,8 @@ internal static partial class AmethystConfig
         CooldownDecimals = config.Bind("Other", "CooldownDecimals", true, "Show one decimal place on ability cooldown/duration when it is within 10 seconds.");
         ColorSnipe = config.Bind("Other", "ColorSnipe", false, "Lobby only: automatically claim the desired color when it becomes free.");
         ColorSnipeId = config.Bind("Other", "ColorSnipeId", 0, "Desired color id for color snipe (0-17).");
-        AntiCheat = config.Bind("Guard", "AntiCheat", true, "Master switch: enable all anti-cheat detections at once (excludes DropRPC, RPC flood, vent-kick).");
-
         Language = config.Bind("General", "Language", "auto", "Language: auto, en, ru, zh. 'auto' follows the game language every launch.");
         
-        MigrateSafetyDefaults(config);
         BindMenu(config);
         BindLegacy(config);
         try
@@ -251,18 +194,6 @@ internal static partial class AmethystConfig
         {
             AmethystPlugin.Logger?.LogWarning("[Config] save failed: " + error.Message);
         }
-    }
-
-    private static void MigrateSafetyDefaults(ConfigFile config)
-    {
-        var done = config.Bind("Guard", "SafetyDefaultsMigrated", false, "One-time migration of the unsafe guard defaults.");
-        if (done.Value) return;
-
-        if (KickSlowJoiners != null) KickSlowJoiners.Value = false;
-        if (VoteKickAction != null && string.Equals(VoteKickAction.Value, "Kick", StringComparison.OrdinalIgnoreCase))
-            VoteKickAction.Value = "Warn";
-
-        done.Value = true;
     }
 
 }

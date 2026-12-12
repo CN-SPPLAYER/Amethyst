@@ -21,88 +21,44 @@ internal static class AmethystKickSelfGuardPatch
     }
 }
 
-[HarmonyPatch(typeof(VoteBanSystem), "AddVote")]
-internal static class AmethystVoteKickProtectPatch
-{
-    public static bool Prefix([HarmonyArgument(0)] int srcClient, [HarmonyArgument(1)] int clientId)
-    {
-        try
-        {
-            if (AmethystConfig.VoteKickProtect == null || !AmethystConfig.VoteKickProtect.Value) return true;
-            if (AmongUsClient.Instance == null) return true;
-
-            var net = (InnerNetClient)AmongUsClient.Instance;
-            if (net == null || !net.AmHost) return true;
-            if (MeetingHud.Instance != null) return true;
-
-            string action = AmethystConfig.VoteKickAction != null ? AmethystConfig.VoteKickAction.Value : "Null";
-            if (!string.Equals(action, "Null", System.StringComparison.OrdinalIgnoreCase))
-            {
-                
-                AmethystAccess.Act(
-                    net, srcClient, action,
-                    AmethystAccess.ClientName(net, srcClient),
-                    AmethystText.T("VoteKickAttempt", AmethystAccess.ClientName(net, clientId)));
-            }
-            else
-            {
-                AmethystSecurityNotify.Fire("VoteKickBlocked", AmethystNotifyKind.Warning,
-                    AmethystAccess.ClientName(net, srcClient), AmethystAccess.ClientName(net, clientId));
-            }
-
-            return false;   
-        }
-        catch { return true; }
-    }
-}
-
 public sealed class AmethystAccessGuard : MonoBehaviour
 {
     private float _next;
 
     public void Update()
     {
-    int __p = AmethystPerfProbe.Begin(Section.S_AccessGuard);
-    try { UpdateInner(); }
-    finally { AmethystPerfProbe.End(__p, Section.S_AccessGuard); }
+        int probe = AmethystPerfProbe.Begin(Section.S_AccessGuard);
+        try { UpdateInner(); }
+        finally { AmethystPerfProbe.End(probe, Section.S_AccessGuard); }
     }
 
     public void UpdateInner()
     {
-            if (Time.realtimeSinceStartup < _next) return;
-            _next = Time.realtimeSinceStartup + 0.6f;
+        if (Time.realtimeSinceStartup < _next) return;
+        _next = Time.realtimeSinceStartup + 0.6f;
 
-            if (AmongUsClient.Instance == null || LobbyBehaviour.Instance == null) return;
-            var net = (InnerNetClient)AmongUsClient.Instance;
-            if (!net.AmHost || net.allClients == null) return;
-            bool fg = AmethystConfig.KickFortegreen.Value;
-            bool banEnabled = (AmethystConfig.AccessBanEnabled != null && AmethystConfig.AccessBanEnabled.Value)
-                || (AmethystConfig.CloudBanEnabled != null && AmethystConfig.CloudBanEnabled.Value);
-            if (!fg && !banEnabled
-                && !AmethystConfig.MinLevelEnabled.Value && !AmethystConfig.MaxLevelEnabled.Value) return;
+        if (AmongUsClient.Instance == null || LobbyBehaviour.Instance == null) return;
+        var net = (InnerNetClient)AmongUsClient.Instance;
+        if (!net.AmHost || net.allClients == null) return;
 
-            try
+        bool banEnabled = (AmethystConfig.AccessBanEnabled != null && AmethystConfig.AccessBanEnabled.Value)
+            || (AmethystConfig.CloudBanEnabled != null && AmethystConfig.CloudBanEnabled.Value);
+        if (!banEnabled
+            && !AmethystConfig.MinLevelEnabled.Value
+            && !AmethystConfig.MaxLevelEnabled.Value) return;
+
+        try
+        {
+            var e = net.allClients.GetEnumerator();
+            while (e.MoveNext())
             {
-                var e = net.allClients.GetEnumerator();
-                while (e.MoveNext())
-                {
-                    ClientData c = e.Current;
-                    if (c == null) continue;
-                    if (fg && c.Id != net.ClientId && c.Id != net.HostId && IsFortegreen(c))
-                    {
-                        AmethystToast.Push(AmethystText.T("Guard"), AmethystNotifyText.Body(AmethystColors.Name(c) ?? AmethystAccess.SafeName(c), AmethystText.T("Fortegreen")), 5.0f, AmethystNotifyKind.Warning);
-                        continue;
-                    }
-                    AmethystAccess.Enforce(net, c);
-                }
+                ClientData client = e.Current;
+                if (client == null) continue;
+                AmethystAccess.Enforce(net, client);
             }
-            catch { }
-    
-    }
-
-    private static bool IsFortegreen(ClientData c)
-    {
-        try { return c.Character != null && c.Character.CurrentOutfit != null && c.Character.CurrentOutfit.ColorId == 18; }
-        catch { return false; }
+        }
+        catch
+        {
+        }
     }
 }

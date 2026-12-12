@@ -121,13 +121,6 @@ internal static class AmethystJoinLevels
     internal static string Display(int clientId, PlayerControl pc)
         => TryRaw(clientId, pc, out uint raw) ? (raw + 1u).ToString() : "?";
 
-    internal static string Display(PlayerControl pc)
-    {
-        int id = -1;
-        try { if (pc != null) id = pc.OwnerId; } catch { }
-        return Display(id, pc);
-    }
-
     internal static string Display(ClientData c)
     {
         if (c == null) return "?";

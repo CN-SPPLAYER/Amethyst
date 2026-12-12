@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using InnerNet;
 using UnityEngine;
 
@@ -75,7 +75,7 @@ internal static class AmethystColors
             PlayerControl local = PlayerControl.LocalPlayer;
             if (local != null && !SamePlayer(local, pc) && local.Data != null && local.Data.Role != null)
             {
-                if (Patches.AmethystRpcGuard.IsImp(local) && Patches.AmethystRpcGuard.IsImp(pc)) return Color.red;
+                if (AmethystGameState.IsImpostor(local) && AmethystGameState.IsImpostor(pc)) return Color.red;
             }
             return ColorOf(id);
         }
@@ -130,29 +130,6 @@ internal static class AmethystColors
     }
 
     internal static bool NameColorsOn => AmethystConfig.NameColors != null && AmethystConfig.NameColors.Value;
-
-    internal static string DisplayName(PlayerControl pc)
-    {
-        try
-        {
-            if (pc == null || pc.Data == null) return null;
-            string name = pc.Data.PlayerName;
-            if (!NameColorsOn || string.IsNullOrEmpty(name)) return name;
-
-            PlayerControl local = PlayerControl.LocalPlayer;
-            if (local != null && !SamePlayer(local, pc) && local.Data != null && local.Data.Role != null)
-            {
-                bool localImp = Amethyst.Patches.AmethystRpcGuard.IsImp(local);
-                bool targetImp = Amethyst.Patches.AmethystRpcGuard.IsImp(pc);
-                if (localImp && targetImp) return $"<color=#FF0000>{name}</color>";
-            }
-
-            int id = pc.Data.DefaultOutfit != null ? pc.Data.DefaultOutfit.ColorId : 0;
-            string hex = Hex(id);
-            return hex == null ? name : $"<color={hex}>{name}</color>";
-        }
-        catch { return pc != null && pc.Data != null ? pc.Data.PlayerName : null; }
-    }
 
     internal static string Name(PlayerControl pc)
     {

@@ -43,8 +43,6 @@ internal static class AmethystRecent
     private const int Max = 30;
 
     private static readonly List<RecentEntry> _list = new List<RecentEntry>();
-
-    internal static int Count => _list.Count;
     internal static IReadOnlyList<RecentEntry> Entries => _list;
     internal static void Clear() => _list.Clear();
 

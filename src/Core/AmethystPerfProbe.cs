@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using UnityEngine;
 
 namespace Amethyst;
@@ -13,7 +13,6 @@ internal static class AmethystPerfProbe
 
     private static readonly long[] WinAcc = new long[Count];    
     private static readonly int[] WinHits = new int[Count];
-    private static readonly long[] WinFrames = new long[Count];
 
     private static bool _on;
     private static int _onFrame = -1;
@@ -153,14 +152,9 @@ internal static class Section
     internal const int S_RoleTagMenu = 5;
     internal const int S_Toast = 6;
     internal const int S_EventLog = 7;
-    internal const int S_Recap = 8;
     internal const int S_OutfitSaver = 9;
-    internal const int S_AutoLobby = 10;
     internal const int S_JoinDetect = 11;
     internal const int S_AccessGuard = 12;
-    internal const int S_Rebrand = 13;
-    internal const int S_MeetingTask = 14;
-    internal const int S_CooldownUI = 15;
     internal const int S_Other = 16;
     internal const int S_ChatMain = 17;
     internal const int S_ChatAux = 18;

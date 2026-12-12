@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
@@ -10,75 +10,6 @@ namespace Amethyst
     {
         
         private const int MaxSliceCount = 512;
-
-        private static string _resDir;
-        internal static string ResDir => _resDir ??= Path.Combine(AmethystPlatform.DataDir, "Resources");
-
-        private static bool _initialized;
-
-        internal static void EnsureInitialized()
-        {
-            if (_initialized) return;
-            _initialized = true;
-
-            try
-            {
-                if (!Directory.Exists(ResDir))
-                {
-                    Directory.CreateDirectory(ResDir);
-                }
-
-                var assets = new (string relativePath, string resName)[]
-                {
-                    ("DarkMode/DarkReport.png", "Amethyst.Resources.DarkMode.ImageResource.DarkReport.png"),
-                    ("DarkMode/DarkQuickChat.png", "Amethyst.Resources.DarkMode.ImageResource.DarkQuickChat.png"),
-                    ("DarkMode/DarkKeyboard.png", "Amethyst.Resources.DarkMode.ImageResource.DarkKeyboard.png"),
-                    ("DarkMode/AmogusBan.png", "Amethyst.Resources.DarkMode.ImageResource.AmogusBan.png"),
-                    ("ModStamp.png", "Amethyst.Resources.ModStamp.png"),
-                    ("EditTag.png", "Amethyst.Resources.EditTag.png"),
-
-                    ("KeyGuide/KeyBindBackground.png", "Amethyst.Resources.KeyGuide.KeyBindBackground.png"),
-                    ("KeyGuide/KeyBindCharacters0.png", "Amethyst.Resources.KeyGuide.KeyBindCharacters0.png"),
-                    ("KeyGuide/KeyBindCharacters1.png", "Amethyst.Resources.KeyGuide.KeyBindCharacters1.png"),
-                    ("KeyGuide/KeyBindCharacters2.png", "Amethyst.Resources.KeyGuide.KeyBindCharacters2.png"),
-                    ("KeyGuide/KeyBindCharacters3.png", "Amethyst.Resources.KeyGuide.KeyBindCharacters3.png"),
-                    ("KeyGuide/KeyBindCharacters4.png", "Amethyst.Resources.KeyGuide.KeyBindCharacters4.png"),
-                    ("KeyGuide/KeyBindCharacters5.png", "Amethyst.Resources.KeyGuide.KeyBindCharacters5.png"),
-                    ("KeyGuide/KeyBindOption.png", "Amethyst.Resources.KeyGuide.KeyBindOption.png"),
-                };
-
-                Assembly asm = typeof(AmethystExternalResources).Assembly;
-                foreach (var (relPath, resName) in assets)
-                {
-                    string targetFile = Path.Combine(ResDir, relPath.Replace('/', Path.DirectorySeparatorChar));
-                    if (!File.Exists(targetFile))
-                    {
-                        try
-                        {
-                            string dir = Path.GetDirectoryName(targetFile);
-                            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                                Directory.CreateDirectory(dir);
-
-                            using Stream stream = asm.GetManifestResourceStream(resName);
-                            if (stream != null)
-                            {
-                                using var fs = new FileStream(targetFile, FileMode.Create, FileAccess.Write, FileShare.Read);
-                                stream.CopyTo(fs);
-                                AmethystPlugin.Logger?.LogWarning("[Resources] missing external file restored: " + relPath);
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            AmethystPlugin.Logger?.LogWarning($"[Resources] 补齐外部资源失败 {relPath}: {ex.Message}");
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                AmethystPlugin.Logger?.LogError($"[Resources] 初始化外部资源目录异常: {ex}");
-            }
-        }
 
         internal static byte[] LoadBytes(string relPath, string embeddedFallbackName)
         {

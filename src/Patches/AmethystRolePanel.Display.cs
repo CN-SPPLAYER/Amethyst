@@ -38,7 +38,7 @@ internal static partial class AmethystRolePanel
             signature = signature * 31 + (AmethystRoleColors.Enabled ? 19 : 0);
 
             bool showAll = dead && ShowDeadRoles && AmethystPlayerCacheStore.LocalIsCrewmateGhost;
-            bool showTeam = !dead && ShowTeamRoles && AmethystRpcGuard.IsImp(local);
+            bool showTeam = !dead && ShowTeamRoles && AmethystGameState.IsImpostor(local);
             if (!showAll && !showTeam) return signature;
 
             var all = PlayerControl.AllPlayerControls;
@@ -50,7 +50,7 @@ internal static partial class AmethystRolePanel
                 if (pc == null || pc == local || pc.Data == null) continue;
 
                 bool teammate = false;
-                try { teammate = showTeam && AmethystRpcGuard.IsImp(pc); } catch { }
+                try { teammate = showTeam && AmethystGameState.IsImpostor(pc); } catch { }
                 if (!showAll && !teammate) continue;
 
                 RoleBehaviour role = pc.Data.Role;
@@ -139,7 +139,7 @@ internal static partial class AmethystRolePanel
             catch { }
 
             bool showTeam = false;
-            try { showTeam = !dead && ShowTeamRoles && AmethystRpcGuard.IsImp(local); } catch { }
+            try { showTeam = !dead && ShowTeamRoles && AmethystGameState.IsImpostor(local); } catch { }
 
             if (!showAll && !showTeam) return sb.ToString().TrimEnd();
 
@@ -153,7 +153,7 @@ internal static partial class AmethystRolePanel
                     if (pc == null || pc == local || pc.Data == null) continue;
 
                     bool teammate = false;
-                    try { teammate = showTeam && AmethystRpcGuard.IsImp(pc); } catch { }
+                    try { teammate = showTeam && AmethystGameState.IsImpostor(pc); } catch { }
                     if (showAll || teammate) others.Add(pc);
                 }
             }
@@ -176,7 +176,7 @@ internal static partial class AmethystRolePanel
     {
         try
         {
-            if (!AmethystRpcGuard.IsHS()) return 0f;
+            if (!AmethystGameState.IsHideAndSeek()) return 0f;
             Camera cam = Camera.main;
             if (cam == null || !cam.orthographic || cam.orthographicSize <= 0f) return 0f;
             return HideNSeekDropPixels * (2f * cam.orthographicSize) / Mathf.Max(1f, (float)Screen.height);

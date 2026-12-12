@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Amethyst.Api;
+using AmongUs.GameOptions;
 using BepInEx.Configuration;
+using InnerNet;
 using UnityEngine;
 
 namespace Amethyst;
@@ -62,7 +65,6 @@ internal static class AmethystMiniMap
     private static GUIStyle _mapStyle;
     private static GUIStyle _taskStyle;
     private static GUIStyle _beanStyle;
-    private static GUIStyle _progressStyle;
 
     private static int _taskMapId = int.MinValue;
     private static int _trackPlayer = int.MinValue;
@@ -100,10 +102,17 @@ internal static class AmethystMiniMap
         PlayerControl me = PlayerControl.LocalPlayer;
         if (me == null || me.Data == null || me.Data.IsDead) return;
 
-        HudManager hud = HudManager.Instance;
-        if (hud != null && hud.IsIntroDisplayed) return;
+        AmongUsClient client = AmongUsClient.Instance;
+        if (client != null && client.ShipLoadingAsyncHandle.IsValid()) return;
 
-        int mapId = Patches.AmethystRpcGuard.CurrentMapId();
+        HudManager hud = HudManager.Instance;
+        if (hud == null) return;
+        if (hud.IsIntroDisplayed) return;
+
+        TaskPanelBehaviour taskPanel = hud.TaskPanel;
+        if (taskPanel == null || !taskPanel.gameObject.activeInHierarchy) return;
+
+        int mapId = AmethystGameState.MapId();
         if (!TryGetMapByShip(out Sprite sprite, out MapSpec spec, out bool mirror)) return;
 
         Texture2D texture = sprite.texture;
@@ -161,7 +170,7 @@ internal static class AmethystMiniMap
 
             try
             {
-                DrawTasks(rect, spec, k, mapId, me);
+                DrawTasks(rect, spec, k, mapId, me, mirror);
             }
             catch (Exception)
             {
@@ -172,7 +181,7 @@ internal static class AmethystMiniMap
 
             try
             {
-                DrawSelf(rect, spec, k, me);
+                DrawSelf(rect, spec, k, me, mirror);
             }
             catch (Exception)
             {
@@ -232,7 +241,7 @@ internal static class AmethystMiniMap
         }
     }
 
-    private static void DrawTasks(Rect rect, MapSpec spec, float k, int mapId, PlayerControl me)
+    private static void DrawTasks(Rect rect, MapSpec spec, float k, int mapId, PlayerControl me, bool mirror)
     {
         bool crew = IsCrew(me);
         if (!crew && !IsImp(me)) return;
@@ -252,7 +261,7 @@ internal static class AmethystMiniMap
         {
             try
             {
-                if (!TryProject(rect, spec, k, SabotagePoints[i], out Vector2 at)) continue;
+                if (!TryProject(rect, spec, k, SabotagePoints[i], mirror, out Vector2 at)) continue;
 
                 if (sab != null)
                 {
@@ -273,7 +282,7 @@ internal static class AmethystMiniMap
         {
             try
             {
-                if (!TryProject(rect, spec, k, TaskPoints[i], out Vector2 at)) continue;
+                if (!TryProject(rect, spec, k, TaskPoints[i], mirror, out Vector2 at)) continue;
 
                 if (icon != null)
                 {
@@ -290,7 +299,7 @@ internal static class AmethystMiniMap
             }
         }
 
-        DrawFading(rect, spec, k);
+        DrawFading(rect, spec, k, mirror);
     }
 
     private static Texture2D TaskIconTexture()
@@ -367,7 +376,7 @@ internal static class AmethystMiniMap
         }
     }
 
-    private static void DrawFading(Rect rect, MapSpec spec, float k)
+    private static void DrawFading(Rect rect, MapSpec spec, float k, bool mirror)
     {
         float now = Time.unscaledTime;
 
@@ -392,7 +401,7 @@ internal static class AmethystMiniMap
                 }
 
                 float alpha = elapsed < HoldSeconds ? 1f : 1f - (elapsed - HoldSeconds) / FadeSeconds;
-                if (!TryProject(rect, spec, k, point.World, out Vector2 at)) continue;
+                if (!TryProject(rect, spec, k, point.World, mirror, out Vector2 at)) continue;
 
                 if (tick != null)
                 {
@@ -411,10 +420,10 @@ internal static class AmethystMiniMap
         }
     }
 
-    private static void DrawSelf(Rect rect, MapSpec spec, float k, PlayerControl me)
+    private static void DrawSelf(Rect rect, MapSpec spec, float k, PlayerControl me, bool mirror)
     {
         if (!TrySelfPosition(me, out Vector2 world)) return;
-        if (!TryProject(rect, spec, k, world, out Vector2 at)) return;
+        if (!TryProject(rect, spec, k, world, mirror, out Vector2 at)) return;
 
         Color color = SelfColor(me);
 
@@ -508,40 +517,6 @@ internal static class AmethystMiniMap
         GUI.color = prev;
     }
 
-    private static void DrawTaskProgress(Rect rect)
-    {
-        try
-        {
-            GameData data = GameData.Instance;
-            if (data == null) return;
-
-            int total = data.TotalTasks;
-            if (total <= 0) return;
-
-            int done = data.CompletedTasks;
-            float pct = Mathf.Clamp01((float)done / total);
-
-            AmethystStyle.Fill(new Rect(rect.xMin, rect.yMin - 14f, rect.width, 9f), new Color(0f, 0f, 0f, 0.45f));
-            AmethystStyle.Fill(new Rect(rect.xMin, rect.yMin - 14f, rect.width * pct, 9f), AmethystStyle.Current.Accent);
-
-            if (_progressStyle == null)
-            {
-                _progressStyle = new GUIStyle
-                {
-                    fontSize = 13,
-                    alignment = TextAnchor.MiddleCenter
-                };
-                _progressStyle.normal.textColor = Color.white;
-            }
-
-            GUI.Label(new Rect(rect.xMin, rect.yMin - 16f, rect.width, 13f), Mathf.RoundToInt(pct * 100f) + "%", _progressStyle);
-        }
-        catch (Exception)
-        {
-            GUI.color = Color.white;
-        }
-    }
-
     private static bool IsImp(PlayerControl me)
     {
         try
@@ -567,86 +542,6 @@ internal static class AmethystMiniMap
 
             RoleBehaviour role = data.Role;
             return role != null && !role.IsImpostor;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
-
-    private static readonly SystemTypes[] CommsSystems = { SystemTypes.Comms };
-    private static readonly SystemTypes[] LightsSystems = { SystemTypes.Electrical };
-    private static readonly SystemTypes[] OxySystems = { SystemTypes.LifeSupp };
-    private static readonly SystemTypes[] ReactorSystems = { SystemTypes.Reactor, SystemTypes.Laboratory };
-    private static readonly SystemTypes[] SeismicSystems = { SystemTypes.HeliSabotage, SystemTypes.Laboratory, SystemTypes.Reactor };
-    private static readonly SystemTypes[] DrillSystems = { SystemTypes.Reactor, SystemTypes.HeliSabotage, SystemTypes.Laboratory };
-
-    private static bool RepairSystemOf(int taskType, out SystemTypes[] systems)
-    {
-        systems = null;
-        if (taskType < 0) return false;
-
-        switch ((TaskTypes)taskType)
-        {
-            case TaskTypes.FixComms: systems = CommsSystems; return true;
-            case TaskTypes.FixLights: systems = LightsSystems; return true;
-            case TaskTypes.ResetReactor: systems = ReactorSystems; return true;
-            case TaskTypes.RestoreOxy: systems = OxySystems; return true;
-            case TaskTypes.ResetSeismic: systems = SeismicSystems; return true;
-            case TaskTypes.RepairDrill: systems = DrillSystems; return true;
-            default: return false;
-        }
-    }
-
-    private static bool SystemActive(SystemTypes[] systems)
-    {
-        if (systems == null) return false;
-        for (int i = 0; i < systems.Length; i++)
-            if (SystemActive(systems[i])) return true;
-        return false;
-    }
-
-    private static bool SystemActive(SystemTypes type)
-    {
-        try
-        {
-            ShipStatus ship = ShipStatus.Instance;
-            if (ship == null || ship.Systems == null) return false;
-            if (!ship.Systems.TryGetValue(type, out var raw) || raw == null) return false;
-
-            if (type == SystemTypes.Electrical)
-            {
-                var power = raw.TryCast<SwitchSystem>();
-                return power != null && power.IsActive;
-            }
-
-            if (type == SystemTypes.Comms)
-            {
-                var hud = raw.TryCast<HudOverrideSystemType>();
-                if (hud != null) return hud.IsActive;
-                var hq = raw.TryCast<HqHudSystemType>();
-                return hq != null && hq.IsActive;
-            }
-
-            if (type == SystemTypes.Reactor || type == SystemTypes.Laboratory)
-            {
-                var reactor = raw.TryCast<ReactorSystemType>();
-                return reactor != null && reactor.IsActive;
-            }
-
-            if (type == SystemTypes.LifeSupp)
-            {
-                var oxygen = raw.TryCast<LifeSuppSystemType>();
-                return oxygen != null && oxygen.IsActive;
-            }
-
-            if (type == SystemTypes.HeliSabotage)
-            {
-                var heli = raw.TryCast<HeliSabotageSystem>();
-                return heli != null && heli.IsActive;
-            }
-
-            return false;
         }
         catch (Exception)
         {
@@ -717,9 +612,9 @@ internal static class AmethystMiniMap
         int taskType = -1;
         try { taskType = (int)task.TaskType; } catch (Exception) { taskType = -1; }
 
-        if (RepairSystemOf(taskType, out SystemTypes[] repair))
+        if (AmethystSabotage.RepairSystems(taskType, out SystemTypes[] repair))
         {
-            if (!SystemActive(repair))
+            if (!AmethystSabotage.AnyActive(repair))
             {
                 if (Tracked.TryGetValue(id, out List<Vector2> fixedAt))
                 {
@@ -789,12 +684,12 @@ internal static class AmethystMiniMap
             int taskType = -1;
             try { taskType = (int)task.TaskType; } catch (Exception) { taskType = -1; }
 
-            if (!RepairSystemOf(taskType, out SystemTypes[] systems)) continue;
+            if (!AmethystSabotage.RepairSystems(taskType, out SystemTypes[] systems)) continue;
 
             int id = 0;
             try { id = task.GetInstanceID(); } catch (Exception) { id = 0; }
 
-            bool live = SystemActive(systems);
+            bool live = AmethystSabotage.AnyActive(systems);
             bool was = SabLive.Contains(id);
 
             if (!live)
@@ -828,7 +723,6 @@ internal static class AmethystMiniMap
             }
         }
     }
-
 
     private static void CollectPositions(PlayerTask task, List<Vector2> into)
     {
@@ -864,13 +758,22 @@ internal static class AmethystMiniMap
         Fading.Add(new FadingPoint { World = world, StartAt = now });
     }
 
-    private static bool TryProject(Rect rect, MapSpec spec, float k, Vector2 world, out Vector2 at)
+    private static bool TryProject(Rect rect, MapSpec spec, float k, Vector2 world, bool mirror, out Vector2 at)
     {
+        float unit = k * TextureScale * 2f;
+
+        if (mirror)
+        {
+            float centerWorld = (rect.width * 0.5f / unit - spec.OffX - spec.CorrectX) / spec.Scale;
+            world.x += centerWorld * 2f;
+        }
+
         float px = spec.OffX + spec.CorrectX + world.x * spec.Scale;
         float py = spec.OffY + spec.CorrectY - world.y * spec.Scale;
 
-        float unit = k * TextureScale * 2f;
         at = new Vector2(rect.x + px * unit, rect.y + py * unit);
+        if (mirror) at.x = rect.xMin + rect.xMax - at.x;
+
         return at.x >= rect.x - 0.5f && at.x <= rect.xMax + 0.5f &&
                at.y >= rect.y - 0.5f && at.y <= rect.yMax + 0.5f;
     }
@@ -931,7 +834,44 @@ internal static class AmethystMiniMap
 
     private static bool IsSkeldMirrored(ShipStatus ship)
     {
-        if (Patches.AmethystRpcGuard.CurrentMapId() == 3) return true;
-        return ship != null && ship.transform.localScale.x < 0f;
+        if (AmethystGameState.MapId() == 3) return true;
+
+        try
+        {
+            if (Patches.AmethystFreeplayDleksPatch.FreeplayDleks
+                && AmongUsClient.Instance != null
+                && AmongUsClient.Instance.NetworkMode == NetworkModes.FreePlay)
+            {
+                return true;
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        if (ship == null) return false;
+
+        try
+        {
+            if ((int)ship.Type == 3) return true;
+        }
+        catch (Exception)
+        {
+        }
+
+        try
+        {
+            Transform transform = ship.transform;
+            while (transform != null)
+            {
+                if (transform.localScale.x < 0f) return true;
+                transform = transform.parent;
+            }
+        }
+        catch (Exception)
+        {
+        }
+
+        return false;
     }
 }

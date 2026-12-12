@@ -6,3 +6,16 @@ dist/
 *.user
 *.dll
 *.pdb
+
+tmp/
+.agents/
+.tmpdec/
+_refs/
+参考模组/
+usb_diag/
+plugins/
+.graphflow/
+.graphflow-cache/
+graphflow-out/
+_probe4.js
+AGENTS.md

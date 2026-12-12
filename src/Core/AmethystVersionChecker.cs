@@ -18,8 +18,6 @@ public sealed class AmethystVersionChecker : MonoBehaviour
 
 	private const string Url = "https://api.github.com/repos/CN-SPPLAYER/Amethyst/releases/latest";
 
-	private const int TimeoutSeconds = 8;
-
 	internal static bool UpdateAvailable;
 
 	internal static string LatestVersion = string.Empty;
@@ -32,16 +30,9 @@ public sealed class AmethystVersionChecker : MonoBehaviour
 
 	internal static bool GatePending = true;
 
-	internal static bool Finished => State != CheckState.Checking;
-
 	public AmethystVersionChecker(IntPtr ptr)
 		: base(ptr)
 	{
-	}
-
-	internal static void ReleaseGate()
-	{
-		GatePending = false;
 	}
 
 	internal static void ForceFailed()

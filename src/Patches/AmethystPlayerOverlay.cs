@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Attributes;
 using InnerNet;
@@ -123,39 +123,8 @@ internal sealed class AmethystPlayerOverlay : MonoBehaviour
     {
         if (_modTag == null) return;
 
-        bool visible = AmethystPlayerCacheStore.InLobby && !AmethystPlayerCacheStore.Freeplay;
         string want = string.Empty;
-
-        if (visible)
-        {
-            bool isAme = AmethystModClientDetection.IsDetectedId(id);
-            string otherMods = null;
-            if (_player != null)
-            {
-                otherMods = AmethystKnownModDetection.GetDetectedModName(_player);
-            }
-
-            if (isAme)
-            {
-                string ver = AmethystModClientDetection.GetVersion(id);
-                
-                string line = string.IsNullOrEmpty(ver)
-                    ? AmethystText.T("AmeUserTag")
-                    : AmethystText.T("AmeUserVerTag", ver);
-                if (!string.IsNullOrEmpty(otherMods))
-                    want = $"<color=#b554ff>{line}</color> + <color=#ff4a62>[{otherMods}]</color>";
-                else
-                    want = $"<color=#b554ff>{line}</color>";
-            }
-            else if (!string.IsNullOrEmpty(otherMods))
-            {
-                want = $"<color=#ff4a62>[{otherMods}]</color>";
-            }
-            else
-            {
-                visible = false;
-            }
-        }
+        bool visible = false;
 
         if (!string.Equals(want, _wMod, StringComparison.Ordinal))
         {
@@ -225,8 +194,6 @@ internal sealed class AmethystPlayerOverlay : MonoBehaviour
         catch { }
     }
 
-    private const string ModTagText = "<color=#b554ff>♥ Amethyst ♥</color>";
-
 }
 
 [HarmonyPatch(typeof(PlayerControl), "Awake")]
@@ -279,7 +246,6 @@ internal static class AmethystOutfitChangeWatcher
             catch { }
         }
     }
-
 
     [HarmonyPatch(typeof(PlayerControl), "MixUpOutfit")]
     private static class MixUpPatch

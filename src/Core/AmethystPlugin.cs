@@ -28,16 +28,6 @@ public sealed class AmethystPlugin : BasePlugin
 
     internal static ManualLogSource Logger { get; private set; }
 
-    internal static void LogCheat(string name, string playerId, string reason)
-    {
-        try
-        {
-            string time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-            Logger?.LogInfo($"[CheatLog] {time} | Name: {name} | PlayerId: {playerId} | Reason: {reason}");
-        }
-        catch { }
-    }
-
     private readonly Harmony _harmony = new Harmony(PluginId);
     private static bool _firstPatchFailureLogged;
 
@@ -53,6 +43,8 @@ public sealed class AmethystPlugin : BasePlugin
         AmethystPlatform.PrepareMonoModHelperPath();
 
         AmethystConfig.Bind(Config);
+        AmethystLanguageData.EnsureLoaded();
+        Amethyst.Anticheat.AnticheatSettings.Apply();
 
         Patches.AmethystThemeColors.ApplyPalette();
 
@@ -66,7 +58,6 @@ public sealed class AmethystPlugin : BasePlugin
         RegisterInIl2Cpp<AmethystColorBlindText>();
         RegisterInIl2Cpp<AmethystColorSnipe>();
         RegisterInIl2Cpp<AmethystNameRendering>();
-        RegisterInIl2Cpp<AmethystTextShine>();
         RegisterInIl2Cpp<AmethystHud>();
         RegisterInIl2Cpp<Patches.AmethystRolePanelWatcher>();
         RegisterInIl2Cpp<AmethystToast>();
@@ -74,7 +65,6 @@ public sealed class AmethystPlugin : BasePlugin
         RegisterInIl2Cpp<AmethystJoinLogger>();
         RegisterInIl2Cpp<AmethystEventLog>();
         RegisterInIl2Cpp<AmethystGuiHost>();
-        RegisterInIl2Cpp<Patches.AmethystHostStateWatcher>();
         RegisterInIl2Cpp<Patches.AmethystAccessGuard>();
         RegisterInIl2Cpp<AmethystUpdaterHost>();
 
@@ -104,7 +94,6 @@ public sealed class AmethystPlugin : BasePlugin
         AddComponent<AmethystMenu>();
         AddComponent<AmethystGuiHost>();
         
-        AddComponent<Patches.AmethystHostStateWatcher>();
         AddComponent<Patches.AmethystAccessGuard>();
         if (!android)
         {

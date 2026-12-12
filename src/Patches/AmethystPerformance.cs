@@ -14,11 +14,6 @@ internal static class AmethystPerformance
     private static int _cfgFrame = -1;
     private static bool _lowLoad;
 
-    internal static bool LowLoad
-    {
-        get { Refresh(); return _lowLoad; }
-    }
-
     private static void Refresh()
     {
         int frame = Time.frameCount;

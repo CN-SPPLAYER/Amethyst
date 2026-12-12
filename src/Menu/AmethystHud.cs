@@ -1,3 +1,4 @@
+using Amethyst.Api;
 using Amethyst.Patches;
 using InnerNet;
 using UnityEngine;
@@ -39,7 +40,7 @@ public sealed class AmethystHud : MonoBehaviour
 
         try { AmethystPlayerCacheStore.Tick(); } catch { }
 
-        try { Patches.AmethystZoom.Tick(); } catch { }
+        try { AmethystZoomApi.Tick(); } catch { }
 
         try { Patches.AmethystBodyShape.EnforceAll(); } catch { }
 
@@ -151,6 +152,7 @@ public sealed class AmethystHud : MonoBehaviour
     {
         int probe = AmethystPerfProbe.Begin(Section.S_Other);
         try { Patches.AmethystTopRightButtonGroup.LateTick(); } catch { }
+        try { Patches.AmethystSettingsColors.LateTick(); } catch { }
         finally { AmethystPerfProbe.End(probe, Section.S_Other); }
 
         if (AmethystCompat.OtherFps) return;
