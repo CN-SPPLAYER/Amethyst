@@ -249,6 +249,7 @@ internal static class AmethystText
         if (string.IsNullOrEmpty(key)) return string.Empty;
         EnsureLoaded();
         string text = Lookup(key);
+        if (string.Equals(text, key, StringComparison.Ordinal) && Api.LocalizationManager.TryGet(key, out string provided)) text = provided;
         if (args == null || args.Length == 0) return text;
 
         if (TryFormat(text, args, out string formatted)) return formatted;

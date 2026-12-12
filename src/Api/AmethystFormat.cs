@@ -5,26 +5,26 @@ using UnityEngine;
 
 namespace Amethyst.Api;
 
-internal static class AmethystFormat
+public static class AmethystFormat
 {
-    internal const string HashSalt = "amethyst";
+    public const string HashSalt = "amethyst";
 
-    internal static string Tag(string text, Color color)
+    public static string Tag(string text, Color color)
         => string.IsNullOrEmpty(text) ? text : "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + text + "</color>";
 
-    internal static string Tag(string text, string hex)
+    public static string Tag(string text, string hex)
         => string.IsNullOrEmpty(text) || string.IsNullOrEmpty(hex) ? text : "<color=" + NormalizeHex(hex) + ">" + text + "</color>";
 
-    internal static string Size(string text, float percent)
+    public static string Size(string text, float percent)
         => string.IsNullOrEmpty(text) ? text : "<size=" + percent.ToString("0.##") + "%>" + text + "</size>";
 
-    internal static string NormalizeHex(string hex)
+    public static string NormalizeHex(string hex)
     {
         if (string.IsNullOrEmpty(hex)) return string.Empty;
         return hex[0] == '#' ? hex : "#" + hex;
     }
 
-    internal static Color ToColor(string hex)
+    public static Color ToColor(string hex)
     {
         if (string.IsNullOrEmpty(hex)) return Color.white;
 
@@ -46,10 +46,10 @@ internal static class AmethystFormat
         }
     }
 
-    internal static string ToHex(Color color, bool alpha = false)
+    public static string ToHex(Color color, bool alpha = false)
         => alpha ? "#" + ColorUtility.ToHtmlStringRGBA(color) : "#" + ColorUtility.ToHtmlStringRGB(color);
 
-    internal static string Hash(string value)
+    public static string Hash(string value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
 
@@ -59,7 +59,7 @@ internal static class AmethystFormat
         return hex.Substring(0, 5) + hex.Substring(hex.Length - 4, 4);
     }
 
-    internal static string HashPuid(string puid) => string.IsNullOrEmpty(puid) ? string.Empty : Hash(puid);
+    public static string HashPuid(string puid) => string.IsNullOrEmpty(puid) ? string.Empty : Hash(puid);
 
-    internal static string HashFriendCode(string code) => string.IsNullOrEmpty(code) ? string.Empty : Hash(code);
+    public static string HashFriendCode(string code) => string.IsNullOrEmpty(code) ? string.Empty : Hash(code);
 }

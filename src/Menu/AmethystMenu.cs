@@ -1815,6 +1815,7 @@ public sealed class AmethystMenu : MonoBehaviour
 		CycleRow(val.x, ref y2, val.width, AmethystText.T("ChatFont"), AmethystChatFont.Title(AmethystConfig.ChatFont.Value), delegate
 		{
 			AmethystConfig.ChatFont.Value = AmethystChatFont.Next(AmethystConfig.ChatFont.Value);
+			AmethystChatFont.RefreshAll();
 		});
 		Toggle(val.x, ref y2, val.width, AmethystText.T("ForceShowChatOverlay"), AmethystConfig.VisualAlwaysShowChat);
 		Toggle(val.x, ref y2, val.width, AmethystText.T("BetterChatLabel"), AmethystConfig.BetterChat);

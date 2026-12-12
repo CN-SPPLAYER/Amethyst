@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Amethyst.Api;
 
-internal static class AmethystSabotage
+public static class AmethystSabotage
 {
     private static readonly SystemTypes[] Comms = { SystemTypes.Comms };
     private static readonly SystemTypes[] Lights = { SystemTypes.Electrical };
@@ -13,14 +13,14 @@ internal static class AmethystSabotage
     private static readonly SystemTypes[] Seismic = { SystemTypes.HeliSabotage, SystemTypes.Laboratory, SystemTypes.Reactor };
     private static readonly SystemTypes[] Drill = { SystemTypes.Reactor, SystemTypes.HeliSabotage, SystemTypes.Laboratory };
 
-    internal static readonly SystemTypes[] Critical =
+    public static readonly SystemTypes[] Critical =
     {
         SystemTypes.Reactor,
         SystemTypes.Laboratory,
         SystemTypes.LifeSupp,
     };
 
-    internal static bool IsCriticalActive()
+    public static bool IsCriticalActive()
     {
         for (int i = 0; i < Critical.Length; i++)
             if (Active(Critical[i])) return true;
@@ -28,7 +28,7 @@ internal static class AmethystSabotage
         return false;
     }
 
-    internal static bool IsAnyActive()
+    public static bool IsAnyActive()
     {
         try
         {
@@ -47,10 +47,10 @@ internal static class AmethystSabotage
         return false;
     }
 
-    internal static bool IsSabotageTask(int taskType)
+    public static bool IsSabotageTask(int taskType)
         => RepairSystems(taskType, out _);
 
-    internal static bool RepairSystems(int taskType, out SystemTypes[] systems)
+    public static bool RepairSystems(int taskType, out SystemTypes[] systems)
     {
         systems = null;
         if (taskType < 0) return false;
@@ -67,10 +67,10 @@ internal static class AmethystSabotage
         }
     }
 
-    internal static bool RepairActive(int taskType)
+    public static bool RepairActive(int taskType)
         => RepairSystems(taskType, out SystemTypes[] systems) && AnyActive(systems);
 
-    internal static bool AnyActive(SystemTypes[] systems)
+    public static bool AnyActive(SystemTypes[] systems)
     {
         if (systems == null) return false;
 
@@ -80,7 +80,7 @@ internal static class AmethystSabotage
         return false;
     }
 
-    internal static bool Active(SystemTypes type)
+    public static bool Active(SystemTypes type)
     {
         try
         {

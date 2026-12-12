@@ -5,11 +5,11 @@ using UnityEngine;
 
 namespace Amethyst.Api;
 
-internal static class AmethystWorld
+public static class AmethystWorld
 {
     private static readonly List<PlayerControl> Players = new List<PlayerControl>(12);
 
-    internal static PlainShipRoom RoomOf(Vector3 position)
+    public static PlainShipRoom RoomOf(Vector3 position)
     {
         try
         {
@@ -31,7 +31,7 @@ internal static class AmethystWorld
         return null;
     }
 
-    internal static string RoomNameOf(Vector3 position)
+    public static string RoomNameOf(Vector3 position)
     {
         PlainShipRoom room = RoomOf(position);
         if (room == null) return string.Empty;
@@ -46,7 +46,7 @@ internal static class AmethystWorld
         }
     }
 
-    internal static string RoomNameOf(PlayerControl pc)
+    public static string RoomNameOf(PlayerControl pc)
     {
         Vector3 position = default;
         if (!TryPosition(pc, out position)) return string.Empty;
@@ -54,7 +54,7 @@ internal static class AmethystWorld
         return RoomNameOf(position);
     }
 
-    internal static bool TryPosition(PlayerControl pc, out Vector3 position)
+    public static bool TryPosition(PlayerControl pc, out Vector3 position)
     {
         position = default;
         if (pc == null) return false;
@@ -70,7 +70,7 @@ internal static class AmethystWorld
         }
     }
 
-    internal static List<PlayerControl> PlayersWithin(Vector3 center, float radius)
+    public static List<PlayerControl> PlayersWithin(Vector3 center, float radius)
     {
         Players.Clear();
         if (radius <= 0f) return Players;
@@ -101,7 +101,7 @@ internal static class AmethystWorld
         return Players;
     }
 
-    internal static List<DeadBody> BodiesWithin(Vector3 center, float radius)
+    public static List<DeadBody> BodiesWithin(Vector3 center, float radius)
     {
         List<DeadBody> found = new List<DeadBody>(8);
         if (radius <= 0f) return found;
@@ -131,7 +131,7 @@ internal static class AmethystWorld
         return found;
     }
 
-    internal static DeadBody BodyOf(byte playerId)
+    public static DeadBody BodyOf(byte playerId)
     {
         try
         {
@@ -152,7 +152,7 @@ internal static class AmethystWorld
         return null;
     }
 
-    internal static List<DeadBody> AllBodies()
+    public static List<DeadBody> AllBodies()
     {
         List<DeadBody> found = new List<DeadBody>(10);
 

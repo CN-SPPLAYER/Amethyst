@@ -4,30 +4,30 @@ using UnityEngine;
 
 namespace Amethyst.Api;
 
-internal readonly struct PlayerSnapshot
+public readonly struct PlayerSnapshot
 {
-    internal readonly bool Valid;
-    internal readonly byte Id;
-    internal readonly int InstanceId;
-    internal readonly string Name;
-    internal readonly int ColorId;
-    internal readonly Color Color;
-    internal readonly RoleTypes RoleType;
-    internal readonly bool IsImpostor;
-    internal readonly bool IsDead;
-    internal readonly bool IsLocal;
-    internal readonly bool TasksKnown;
-    internal readonly int TasksTotal;
-    internal readonly int TasksDone;
-    internal readonly bool InVent;
-    internal readonly bool IsShapeshifting;
-    internal readonly byte ShapeshiftTarget;
-    internal readonly bool IsVanished;
-    internal readonly string Room;
-    internal readonly string FriendCodeHash;
-    internal readonly string PuidHash;
+    public readonly bool Valid;
+    public readonly byte Id;
+    public readonly int InstanceId;
+    public readonly string Name;
+    public readonly int ColorId;
+    public readonly Color Color;
+    public readonly RoleTypes RoleType;
+    public readonly bool IsImpostor;
+    public readonly bool IsDead;
+    public readonly bool IsLocal;
+    public readonly bool TasksKnown;
+    public readonly int TasksTotal;
+    public readonly int TasksDone;
+    public readonly bool InVent;
+    public readonly bool IsShapeshifting;
+    public readonly byte ShapeshiftTarget;
+    public readonly bool IsVanished;
+    public readonly string Room;
+    public readonly string FriendCodeHash;
+    public readonly string PuidHash;
 
-    internal PlayerSnapshot(
+    public PlayerSnapshot(
         bool valid, byte id, int instanceId, string name, int colorId, Color color,
         RoleTypes roleType, bool isImpostor, bool isDead, bool isLocal,
         bool tasksKnown, int tasksTotal, int tasksDone,
@@ -56,18 +56,18 @@ internal readonly struct PlayerSnapshot
         PuidHash = puidHash;
     }
 
-    internal static readonly PlayerSnapshot Empty = new PlayerSnapshot(
+    public static readonly PlayerSnapshot Empty = new PlayerSnapshot(
         false, byte.MaxValue, 0, string.Empty, -1, Color.white,
         RoleTypes.Crewmate, false, false, false, false, 0, 0,
         false, false, byte.MaxValue, false,
         string.Empty, string.Empty, string.Empty);
 
-    internal bool IsGhostRole
+    public bool IsGhostRole
         => RoleType == RoleTypes.CrewmateGhost || RoleType == RoleTypes.ImpostorGhost;
 
-    internal bool IsGuardianAngel
+    public bool IsGuardianAngel
         => RoleType == RoleTypes.GuardianAngel || RoleType == RoleTypes.SpiritGuide;
 
-    internal float TaskRatio
+    public float TaskRatio
         => TasksKnown && TasksTotal > 0 ? (float)TasksDone / TasksTotal : 0f;
 }

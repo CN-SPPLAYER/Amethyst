@@ -6,11 +6,11 @@ using UnityEngine;
 
 namespace Amethyst.Api;
 
-internal static class AmethystApi
+public static class AmethystApi
 {
     private static readonly List<PlayerSnapshot> Buffer = new List<PlayerSnapshot>(20);
 
-    internal static bool AmHost
+    public static bool AmHost
     {
         get
         {
@@ -26,7 +26,7 @@ internal static class AmethystApi
         }
     }
 
-    internal static bool InLobby
+    public static bool InLobby
     {
         get
         {
@@ -42,7 +42,7 @@ internal static class AmethystApi
         }
     }
 
-    internal static bool InMeeting
+    public static bool InMeeting
     {
         get
         {
@@ -51,7 +51,7 @@ internal static class AmethystApi
         }
     }
 
-    internal static bool InGame
+    public static bool InGame
     {
         get
         {
@@ -69,7 +69,7 @@ internal static class AmethystApi
         }
     }
 
-    internal static bool InFreePlay
+    public static bool InFreePlay
     {
         get
         {
@@ -87,7 +87,7 @@ internal static class AmethystApi
         }
     }
 
-    internal static int MapId
+    public static int MapId
     {
         get
         {
@@ -103,9 +103,9 @@ internal static class AmethystApi
         }
     }
 
-    internal static PlayerSnapshot Local => Of(PlayerControl.LocalPlayer);
+    public static PlayerSnapshot Local => Of(PlayerControl.LocalPlayer);
 
-    internal static bool LocalIsFreeSoul
+    public static bool LocalIsFreeSoul
     {
         get
         {
@@ -114,7 +114,7 @@ internal static class AmethystApi
         }
     }
 
-    internal static PlayerSnapshot Of(PlayerControl pc)
+    public static PlayerSnapshot Of(PlayerControl pc)
     {
         if (pc == null) return PlayerSnapshot.Empty;
 
@@ -271,7 +271,7 @@ internal static class AmethystApi
             room, fcHash, puidHash);
     }
 
-    internal static PlayerSnapshot Of(byte playerId)
+    public static PlayerSnapshot Of(byte playerId)
     {
         try
         {
@@ -310,7 +310,7 @@ internal static class AmethystApi
         return PlayerSnapshot.Empty;
     }
 
-    internal static List<PlayerSnapshot> All()
+    public static List<PlayerSnapshot> All()
     {
         Buffer.Clear();
 
@@ -335,7 +335,7 @@ internal static class AmethystApi
         return Buffer;
     }
 
-    internal static ClientData Client(int clientId)
+    public static ClientData Client(int clientId)
     {
         try
         {
@@ -356,16 +356,27 @@ internal static class AmethystApi
         return null;
     }
 
-    internal static ClientData ClientOf(PlayerControl pc)
+    public static ClientData ClientOf(PlayerControl pc)
     {
         if (pc == null) return null;
 
+        AmongUsClient client = AmongUsClient.Instance;
+        if (client == null) return null;
+
         try
         {
-            InnerNetClient net = AmongUsClient.Instance;
-            if (net == null || net.allClients == null) return null;
+            ClientData direct = client.GetClientFromCharacter(pc);
+            if (direct != null) return direct;
+        }
+        catch (Exception)
+        {
+        }
 
-            var e = net.allClients.GetEnumerator();
+        try
+        {
+            if (client.allClients == null) return null;
+
+            var e = client.allClients.GetEnumerator();
             while (e.MoveNext())
             {
                 ClientData c = e.Current;
@@ -385,7 +396,7 @@ internal static class AmethystApi
         return null;
     }
 
-    internal static int ClientIdOf(PlayerControl pc)
+    public static int ClientIdOf(PlayerControl pc)
     {
         ClientData c = ClientOf(pc);
         if (c == null) return -1;
@@ -394,7 +405,7 @@ internal static class AmethystApi
         catch (Exception) { return -1; }
     }
 
-    internal static PlayerControl PlayerOfClient(int clientId)
+    public static PlayerControl PlayerOfClient(int clientId)
     {
         ClientData c = Client(clientId);
         if (c == null) return null;
@@ -403,7 +414,7 @@ internal static class AmethystApi
         catch (Exception) { return null; }
     }
 
-    internal static string FriendCode(PlayerControl pc)
+    public static string FriendCode(PlayerControl pc)
     {
         ClientData c = ClientOf(pc);
         if (c == null) return string.Empty;
@@ -412,7 +423,7 @@ internal static class AmethystApi
         catch (Exception) { return string.Empty; }
     }
 
-    internal static string ProductUserId(PlayerControl pc)
+    public static string ProductUserId(PlayerControl pc)
     {
         ClientData c = ClientOf(pc);
         if (c == null) return string.Empty;
@@ -421,23 +432,13 @@ internal static class AmethystApi
         catch (Exception) { return string.Empty; }
     }
 
-    internal static string Platform(PlayerControl pc)
+    public static string Platform(PlayerControl pc)
     {
         ClientData c = ClientOf(pc);
-        if (c == null) return string.Empty;
-
-        try
-        {
-            if (c.PlatformData == null) return string.Empty;
-            return c.PlatformData.Platform.ToString();
-        }
-        catch (Exception)
-        {
-            return string.Empty;
-        }
+        return c == null ? string.Empty : AmethystAccess.PlatformOf(c);
     }
 
-    internal static PlayerControl PlayerOfNetId(uint netId)
+    public static PlayerControl PlayerOfNetId(uint netId)
     {
         try
         {
@@ -470,7 +471,7 @@ internal static class AmethystApi
         return null;
     }
 
-    internal static PlayerControl PlayerByFriendCode(string friendCode)
+    public static PlayerControl PlayerByFriendCode(string friendCode)
     {
         if (string.IsNullOrEmpty(friendCode)) return null;
 
@@ -503,7 +504,7 @@ internal static class AmethystApi
         return null;
     }
 
-    internal static PlayerControl PlayerByProductUserId(string puid)
+    public static PlayerControl PlayerByProductUserId(string puid)
     {
         if (string.IsNullOrEmpty(puid)) return null;
 
@@ -536,10 +537,10 @@ internal static class AmethystApi
         return null;
     }
 
-    internal static string TeamHex(string hex)
+    public static string TeamHex(string hex)
         => AmethystFormat.NormalizeHex(hex);
 
-    internal static string TeamHex(PlayerControl pc)
+    public static string TeamHex(PlayerControl pc)
     {
         try
         {
@@ -554,25 +555,42 @@ internal static class AmethystApi
         }
     }
 
-    internal static string PuidHash(PlayerControl pc)
+    public static string PuidHash(PlayerControl pc)
         => AmethystFormat.HashPuid(ProductUserId(pc));
 
-    internal static string FriendCodeHash(PlayerControl pc)
+    public static string FriendCodeHash(PlayerControl pc)
         => AmethystFormat.HashFriendCode(FriendCode(pc));
 
-    internal static string NameOf(byte playerId)
+    public static string NameOf(byte playerId)
     {
+        try
+        {
+            GameData data = GameData.Instance;
+            if (data != null)
+            {
+                NetworkedPlayerInfo info = data.GetPlayerById(playerId);
+                if (info != null)
+                {
+                    string direct = info.PlayerName;
+                    if (!string.IsNullOrEmpty(direct)) return direct;
+                }
+            }
+        }
+        catch (Exception)
+        {
+        }
+
         PlayerSnapshot player = Of(playerId);
         return string.IsNullOrEmpty(player.Name) ? "?" : player.Name;
     }
 
-    internal static string RoleName(RoleTypes role)
+    public static string RoleName(RoleTypes role)
         => Patches.AmethystDeadRoleReveal.GetRoleLabel(role, null) ?? role.ToString();
 
-    internal static string ColorName(int colorId)
+    public static string ColorName(int colorId)
         => colorId < 0 ? string.Empty : AmethystColors.ColoredColorName(colorId);
 
-    internal static bool Same(PlayerControl a, PlayerControl b)
+    public static bool Same(PlayerControl a, PlayerControl b)
     {
         if (a == null || b == null) return false;
 
@@ -580,7 +598,7 @@ internal static class AmethystApi
         catch (Exception) { return false; }
     }
 
-    internal static bool IsImpostorTeam(RoleTypes role)
+    public static bool IsImpostorTeam(RoleTypes role)
         => role == RoleTypes.Impostor || role == RoleTypes.Shapeshifter
         || role == RoleTypes.Phantom || role == RoleTypes.Viper
         || role == RoleTypes.ImpostorGhost;

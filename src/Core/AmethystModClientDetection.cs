@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Amethyst.Api;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using Hazel;
 using HarmonyLib;
@@ -46,12 +47,26 @@ internal static class AmethystModClientDetection
     {
         Detected.Clear();
         Versions.Clear();
+        ModList.ResetRemote();
     }
 
     internal static void Forget(byte id)
     {
         try { Detected.Remove(id); } catch { }
         try { Versions.Remove(id); } catch { }
+        ModList.ForgetRemote(id);
+    }
+
+    private static void ReadRemoteMods(byte playerId, MessageReader reader)
+    {
+        try
+        {
+            IReadOnlyList<Mod> mods = AmethystApiProtocol.ReadModList(reader);
+            ModList.SetRemote(playerId, mods);
+        }
+        catch (Exception)
+        {
+        }
     }
 
     private static bool Enabled => AmethystConfig.ModClientDetection != null && AmethystConfig.ModClientDetection.Value;
@@ -66,6 +81,7 @@ internal static class AmethystModClientDetection
             writer.Write(Probe);
             writer.Write(PlayerControl.LocalPlayer.PlayerId);
             writer.Write(AmethystPlugin.PluginVersion);
+            AmethystApiProtocol.WriteModList(writer);
             AmongUsClient.Instance.FinishRpcImmediately(writer);
         }
         catch { }
@@ -81,6 +97,7 @@ internal static class AmethystModClientDetection
             writer.Write(Reply);
             writer.Write(PlayerControl.LocalPlayer.PlayerId);
             writer.Write(AmethystPlugin.PluginVersion);
+            AmethystApiProtocol.WriteModList(writer);
             AmongUsClient.Instance.FinishRpcImmediately(writer);
         }
         catch { }
@@ -99,6 +116,7 @@ internal static class AmethystModClientDetection
             if (claimedId != sender.PlayerId) return true;
             Detected.Add(sender.PlayerId);
             Versions[sender.PlayerId] = version;
+            ReadRemoteMods(sender.PlayerId, reader);
             if (kind == Probe && Enabled) SendReply(sender);
             return true;
         }

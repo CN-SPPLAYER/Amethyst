@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Amethyst.Api;
 
-internal enum ZoomContext
+public enum ZoomContext
 {
     None,
     Lobby,
@@ -11,7 +11,7 @@ internal enum ZoomContext
     FreePlay
 }
 
-internal static class AmethystZoomApi
+public static class AmethystZoomApi
 {
     private const float StepFactor = 1.5f;
     private const float MaxFactor = 6f;
@@ -30,11 +30,11 @@ internal static class AmethystZoomApi
     private static bool _zoomed;
     private static ZoomContext _context;
 
-    internal static bool Active => _active;
+    public static bool Active => _active;
 
-    internal static ZoomContext Context => _context;
+    public static ZoomContext Context => _context;
 
-    internal static bool Available => Evaluate() != ZoomContext.None;
+    public static bool Available => Evaluate() != ZoomContext.None;
 
     private static bool UiOwnsWheel()
     {
@@ -288,7 +288,7 @@ internal static class AmethystZoomApi
         return true;
     }
 
-    internal static bool ZoomIn()
+    public static bool ZoomIn()
     {
         Camera world = Camera.main;
         if (world == null || !Ensure(world)) return false;
@@ -299,7 +299,7 @@ internal static class AmethystZoomApi
         return changed;
     }
 
-    internal static bool ZoomOut()
+    public static bool ZoomOut()
     {
         Camera world = Camera.main;
         if (world == null || !Ensure(world)) return false;
@@ -310,7 +310,7 @@ internal static class AmethystZoomApi
         return changed;
     }
 
-    internal static void Reset()
+    public static void Reset()
     {
         if (_active) Restore(Camera.main);
         else Drop();
@@ -318,7 +318,7 @@ internal static class AmethystZoomApi
         _context = ZoomContext.None;
     }
 
-    internal static void Tick()
+    public static void Tick()
     {
         Camera world = Camera.main;
         if (world == null)

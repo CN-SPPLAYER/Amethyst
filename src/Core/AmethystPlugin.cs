@@ -28,6 +28,8 @@ public sealed class AmethystPlugin : BasePlugin
 
     internal static ManualLogSource Logger { get; private set; }
 
+    public static AmethystPlugin Instance { get; private set; }
+
     private readonly Harmony _harmony = new Harmony(PluginId);
     private static bool _firstPatchFailureLogged;
 
@@ -35,6 +37,8 @@ public sealed class AmethystPlugin : BasePlugin
     {
         
         bool android = AmethystPlatform.IsAndroid;
+
+        Instance = this;
 
         AmethystPlatform.MigrateLegacyDataDir();
 
@@ -67,6 +71,12 @@ public sealed class AmethystPlugin : BasePlugin
         RegisterInIl2Cpp<AmethystGuiHost>();
         RegisterInIl2Cpp<Patches.AmethystAccessGuard>();
         RegisterInIl2Cpp<AmethystUpdaterHost>();
+        RegisterInIl2Cpp<Api.Dispatcher>();
+
+        Api.ModList.Initialize();
+        Api.CustomRpcManager.Ensure();
+        Api.RegisterCustomRpcAttribute.Initialize();
+        Api.Dispatcher.Ensure();
 
         InstallHarmonyXNoiseFilter();
         PatchAllResilient();
