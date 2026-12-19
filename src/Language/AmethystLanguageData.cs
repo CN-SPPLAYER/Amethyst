@@ -168,22 +168,50 @@ internal static class AmethystLanguageData
 
         AmethystLanguage.Invalidate();
         AmethystText.RefreshLanguage();
-
-        LanguageSetter setter = UnityEngine.Object.FindObjectOfType<LanguageSetter>(true);
-        if (setter != null && setter.parentLangButton != null)
-        {
-            setter.parentLangButton.text = language != null ? language.Name : string.Empty;
-        }
+        RefreshUi();
     }
 
     internal static void Clear()
     {
+        if (_current == null) return;
         _current = null;
         SaveSelection();
-        ApplyCurrent(true);
-
         AmethystLanguage.Invalidate();
         AmethystText.RefreshLanguage();
+    }
+
+    private static void RefreshUi()
+    {
+        try
+        {
+            LanguageSetter setter = UnityEngine.Object.FindObjectOfType<LanguageSetter>(true);
+            if (setter != null)
+            {
+                if (setter.AllButtons != null)
+                {
+                    for (int i = 0; i < setter.AllButtons.Length; i++)
+                    {
+                        LanguageButton button = setter.AllButtons[i];
+                        if (button == null || button.Title == null) continue;
+                        bool selected = _current != null && ReferenceEquals(button, _current.Button);
+                        button.Title.color = selected ? Color.green : Color.white;
+                    }
+                }
+                if (setter.parentLangButton != null)
+                {
+                    setter.parentLangButton.text = _current != null ? _current.Name : string.Empty;
+                }
+            }
+
+            SettingsLanguageMenu menu = UnityEngine.Object.FindObjectOfType<SettingsLanguageMenu>(true);
+            if (menu != null && menu.selectedLangText != null && _current != null)
+            {
+                menu.selectedLangText.text = _current.Name;
+            }
+        }
+        catch
+        {
+        }
     }
 
     private static void ApplyCurrent(bool refreshTexts)
@@ -256,7 +284,9 @@ internal static class AmethystLanguageData
             {
                 vanilla.Button.OnClick.AddListener((UnityAction)(() =>
                 {
+                    if (!IsCustom) return;
                     Clear();
+                    setter.SetLanguage(vanilla);
                 }));
             }
             catch
