@@ -7,8 +7,8 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <Version>1.2.8</Version>
-    <DisplayVersion>1.2.8</DisplayVersion>
+    <Version>1.2.8-hotfix1</Version>
+    <DisplayVersion>1.2.8hotfix1</DisplayVersion>
     <Company>一只屑小紫</Company>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
