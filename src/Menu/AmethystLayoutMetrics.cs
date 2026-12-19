@@ -32,7 +32,7 @@ internal static class AmethystLayoutMetrics
         float value;
         try
         {
-            value = Mathf.Ceil(style.CalcHeight(new GUIContent(body), width));
+            value = Mathf.Ceil(style.CalcHeight(new GUIContent(body), width) + 2f);
         }
         catch (Exception)
         {

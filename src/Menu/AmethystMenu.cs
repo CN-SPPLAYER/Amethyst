@@ -26,7 +26,7 @@ public sealed class AmethystMenu : MonoBehaviour
 		public string Name => AmethystText.T(Key);
 	}
 	private const float ToggleRowHeight = 32f;
-	private const float SliderRowHeight = 46f;
+	private const float SliderRowHeight = 48f;
 	private const float CardHeaderHeight = 38f;
 	private const float RailW = 176f;
 	private const float ContentX = 190f;
@@ -1383,13 +1383,13 @@ public sealed class AmethystMenu : MonoBehaviour
 			_homeAbout = about;
 			_homeImp = text;
 			float num = CardBodyWidth(w);
-			_homeAboutH = _rowLabel.CalcHeight(new GUIContent(about), num);
-			_homeImpH = _rowLabel.CalcHeight(new GUIContent(text), num);
+			_homeAboutH = AmethystLayoutMetrics.TextHeight(_rowLabel, about, num);
+			_homeImpH = AmethystLayoutMetrics.TextHeight(_rowLabel, text, num);
 			if (Mathf.Max(_homeAboutH, _homeImpH) >= 560f)
 			{
 				float num2 = w - 36f;
-				_homeAboutH = _rowLabel.CalcHeight(new GUIContent(about), num2);
-				_homeImpH = _rowLabel.CalcHeight(new GUIContent(text), num2);
+				_homeAboutH = AmethystLayoutMetrics.TextHeight(_rowLabel, about, num2);
+				_homeImpH = AmethystLayoutMetrics.TextHeight(_rowLabel, text, num2);
 			}
 		}
 	}
@@ -1647,8 +1647,8 @@ public sealed class AmethystMenu : MonoBehaviour
 			return 0f;
 		}
 		float num = Mathf.Max(1f, width);
-		float num2 = style.CalcHeight(new GUIContent("Ag"), num);
-		return Mathf.Min(style.CalcHeight(new GUIContent(text), num), num2 * 4f);
+		float num2 = AmethystLayoutMetrics.TextHeight(style, "Ag", num);
+		return Mathf.Min(AmethystLayoutMetrics.TextHeight(style, text, num), num2 * 4f);
 	}
 
 	[HideFromIl2Cpp]
@@ -1729,14 +1729,14 @@ public sealed class AmethystMenu : MonoBehaviour
 			return;
 		}
 		AmethystPalette current = AmethystStyle.Current;
-		DrawText(new Rect(x + 10f, y, w - 62f, 20f), label, _rowLabelLine);
+		DrawText(new Rect(x + 10f, y, w - 62f, 22f), label, _rowLabelLine);
 		bool flag = entry == AmethystConfig.MenuScale;
 		if (flag && !_menuScaleDragging && !_menuScaleDraftActive)
 		{
 			_menuScaleDraft = entry.Value;
 		}
-		Rect val = new Rect(x + w - 58f, y, 54f, 20f);
-		y += 22f;
+		Rect val = new Rect(x + w - 58f, y, 54f, 22f);
+		y += 24f;
 		Rect r = default(Rect);
 		Rect r2 = default(Rect);
 		Rect track = default(Rect);
@@ -1867,9 +1867,9 @@ public sealed class AmethystMenu : MonoBehaviour
 			return;
 		}
 		_ = AmethystStyle.Current;
-		DrawText(new Rect(x + 10f, y, w - 62f, 20f), label, _rowLabelLine);
-		DrawText(new Rect(x + w - 58f, y, 54f, 20f), entry.Value.ToString(), _value);
-		y += 22f;
+		DrawText(new Rect(x + 10f, y, w - 62f, 22f), label, _rowLabelLine);
+		DrawText(new Rect(x + w - 58f, y, 54f, 22f), entry.Value.ToString(), _value);
+		y += 24f;
 		Rect r = default(Rect);
 		r = new Rect(x + 8f, y - 3f, 24f, 20f);
 		Rect r2 = default(Rect);
@@ -2337,39 +2337,39 @@ public sealed class AmethystMenu : MonoBehaviour
 			_invisible = new GUIStyle();
 			_brand = Label(current.Text, 22, (FontStyle)1, (TextAnchor)3);
 			_verPill = Label(current.Accent, 12, (FontStyle)0, (TextAnchor)4);
-			_cardTitle = Label(current.Text, 14, (FontStyle)1, (TextAnchor)3);
-			_rowLabel = Label(current.Text, 14, (FontStyle)1, (TextAnchor)3);
+			_cardTitle = Label(current.Text, 15, (FontStyle)1, (TextAnchor)3);
+			_rowLabel = Label(current.Text, 15, (FontStyle)1, (TextAnchor)3);
 			_rowLabel.wordWrap = true;
-			_rowLabelLine = Label(current.Text, 14, (FontStyle)1, (TextAnchor)3);
+			_rowLabelLine = Label(current.Text, 15, (FontStyle)1, (TextAnchor)3);
 			_rowLabelLine.wordWrap = false;
 			_rowLabelLine.clipping = (TextClipping)1;
-			_value = Label(current.Accent, 13, (FontStyle)1, (TextAnchor)5);
-			_valueC = Label(current.Accent, 13, (FontStyle)1, (TextAnchor)4);
-			_muted = Label(current.Muted, 12, (FontStyle)0, (TextAnchor)3);
-			_mutedWrap = Label(current.Muted, 12, (FontStyle)0, (TextAnchor)3);
+			_value = Label(current.Accent, 14, (FontStyle)1, (TextAnchor)5);
+			_valueC = Label(current.Accent, 14, (FontStyle)1, (TextAnchor)4);
+			_muted = Label(current.Muted, 13, (FontStyle)0, (TextAnchor)3);
+			_mutedWrap = Label(current.Muted, 13, (FontStyle)0, (TextAnchor)3);
 			_mutedWrap.wordWrap = true;
-			_valueWrap = Label(current.Accent, 13, (FontStyle)0, (TextAnchor)5);
+			_valueWrap = Label(current.Accent, 15, (FontStyle)0, (TextAnchor)5);
 			_valueWrap.wordWrap = true;
-			_footer = Label(current.Muted, 11, (FontStyle)0, (TextAnchor)3);
-			_btnLabel = Label(current.Accent, 13, (FontStyle)1, (TextAnchor)4);
-			_centerMuted = Label(A(current.Muted, 0.8f), 13, (FontStyle)0, (TextAnchor)4);
-			_chevron = Label(A(current.Muted, 0.8f), 13, (FontStyle)0, (TextAnchor)4, customFont: false);
+			_footer = Label(current.Muted, 12, (FontStyle)0, (TextAnchor)3);
+			_btnLabel = Label(current.Accent, 14, (FontStyle)1, (TextAnchor)4);
+			_centerMuted = Label(A(current.Muted, 0.8f), 14, (FontStyle)0, (TextAnchor)4);
+			_chevron = Label(A(current.Muted, 0.8f), 14, (FontStyle)0, (TextAnchor)4, customFont: false);
 			_arrow = Label(current.Accent, 16, (FontStyle)0, (TextAnchor)4, customFont: false);
-			_smallBtn = Label(Color.white, 12, (FontStyle)0, (TextAnchor)4);
+			_smallBtn = Label(Color.white, 13, (FontStyle)0, (TextAnchor)4);
 			_rowName = Label(current.Text, 14, (FontStyle)1, (TextAnchor)3);
 			_rowName.wordWrap = false;
 			_rowName.clipping = (TextClipping)1;
-			_rowInfo = Label(current.Muted, 13, (FontStyle)0, (TextAnchor)3);
-			_rowSub = Label(A(current.Muted, 0.9f), 12, (FontStyle)0, (TextAnchor)5);
+			_rowInfo = Label(current.Muted, 14, (FontStyle)0, (TextAnchor)3);
+			_rowSub = Label(A(current.Muted, 0.9f), 13, (FontStyle)0, (TextAnchor)5);
 			_rowSubDot = Label(A(current.Muted, 0.9f), 12, (FontStyle)0, (TextAnchor)3);
 			_rowSubDot.clipping = (TextClipping)1;
 			_rowInfo.wordWrap = false;
 			_rowInfo.clipping = (TextClipping)1;
-			_tabStyle = Label(current.Muted, 14, (FontStyle)1, (TextAnchor)3);
-			_railGroup = Label(A(current.Muted, 0.85f), 11, (FontStyle)1, (TextAnchor)3);
+			_tabStyle = Label(current.Muted, 15, (FontStyle)1, (TextAnchor)3);
+			_railGroup = Label(A(current.Muted, 0.85f), 12, (FontStyle)1, (TextAnchor)3);
 			_railGroup.clipping = (TextClipping)1;
 			_sectionTitle = Label(current.Text, 18, (FontStyle)1, (TextAnchor)3);
-			_keyBadge = Label(current.Text, 12, (FontStyle)0, (TextAnchor)4);
+			_keyBadge = Label(current.Text, 13, (FontStyle)0, (TextAnchor)4);
 			_star = Label(current.Accent, 20, (FontStyle)0, (TextAnchor)4, customFont: false);
 		}
 	}
