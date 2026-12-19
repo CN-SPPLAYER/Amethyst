@@ -23,7 +23,7 @@ internal static class AmethystCredits
         new CreditGroup
         {
             TitleKey = "CreditsDonors",
-            Members = new[] { "完了，没豆了", "海王星Neptune" },
+            Members = new[] { "完了，没豆了", "海王星Neptune", "薯片", "精致的杂志" },
         },
     };
 }
