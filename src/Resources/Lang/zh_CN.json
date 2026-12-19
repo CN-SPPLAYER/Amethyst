@@ -435,5 +435,22 @@
   "AcReasonCrash": "大厅崩溃尝试",
   "AcReasonKick": "踢人漏洞尝试",
   "AcReasonGeneric": "非法操作",
-  "TabLobby": "大厅"
+  "TabLobby": "大厅",
+  "InfoDisplay": "信息显示",
+  "AccountUnlock": "账号与访客",
+  "FindGame": "找房",
+  "Privacy": "隐私",
+  "BlockTelemetry": "屏蔽数据统计",
+  "BubbleAnim": "聊天气泡动画",
+  "BubbleAnimSpeed": "气泡动画速度",
+  "BubbleCascade": "打开聊天时依次回放气泡",
+  "BubbleReflow": "气泡平滑重排",
+  "PerfLowLoad": "低负载模式",
+  "PerfHideConsole": "启动时隐藏控制台",
+  "RoomSortByPlayerCount": "按人数排序房间",
+  "MainMenuStyle": "主界面风格重绘",
+  "ModClientDetection": "显示模组客户端标签",
+  "UnlockFreeChat": "解锁自由聊天",
+  "ForceAdult": "强制成年账号",
+  "EventConsole": "事件控制台"
 }

@@ -435,5 +435,22 @@
   "AcReasonCrash": "lobby crash attempt",
   "AcReasonKick": "kick exploit attempt",
   "AcReasonGeneric": "invalid action",
-  "TabLobby": "Lobby"
+  "TabLobby": "Lobby",
+  "InfoDisplay": "Info display",
+  "AccountUnlock": "Account & guest",
+  "FindGame": "Lobby list",
+  "Privacy": "Privacy",
+  "BlockTelemetry": "Block telemetry",
+  "BubbleAnim": "Chat bubble animation",
+  "BubbleAnimSpeed": "Bubble animation speed",
+  "BubbleCascade": "Replay bubbles on chat open",
+  "BubbleReflow": "Smooth bubble reflow",
+  "PerfLowLoad": "Low load mode",
+  "PerfHideConsole": "Hide console at startup",
+  "RoomSortByPlayerCount": "Sort rooms by player count",
+  "MainMenuStyle": "Restyle main menu",
+  "ModClientDetection": "Show mod client tag",
+  "UnlockFreeChat": "Unlock free chat",
+  "ForceAdult": "Force adult account",
+  "EventConsole": "Event console"
 }

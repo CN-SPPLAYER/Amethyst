@@ -435,5 +435,22 @@
   "AcReasonCrash": "попытка краша лобби",
   "AcReasonKick": "попытка эксплойта кика",
   "AcReasonGeneric": "недопустимое действие",
-  "TabLobby": "Лобби"
+  "TabLobby": "Лобби",
+  "InfoDisplay": "Отображение информации",
+  "AccountUnlock": "Аккаунт и гость",
+  "FindGame": "Список лобби",
+  "Privacy": "Конфиденциальность",
+  "BlockTelemetry": "Блокировать телеметрию",
+  "BubbleAnim": "Анимация пузырей чата",
+  "BubbleAnimSpeed": "Скорость анимации пузырей",
+  "BubbleCascade": "Повтор пузырей при открытии чата",
+  "BubbleReflow": "Плавная перестановка пузырей",
+  "PerfLowLoad": "Режим низкой нагрузки",
+  "PerfHideConsole": "Скрывать консоль при запуске",
+  "RoomSortByPlayerCount": "Сортировка комнат по числу игроков",
+  "MainMenuStyle": "Оформление главного меню",
+  "ModClientDetection": "Показывать метку клиента мода",
+  "UnlockFreeChat": "Разблокировать свободный чат",
+  "ForceAdult": "Принудительно взрослый аккаунт",
+  "EventConsole": "Консоль событий"
 }
