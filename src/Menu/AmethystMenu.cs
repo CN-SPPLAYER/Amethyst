@@ -95,6 +95,8 @@ public sealed class AmethystMenu : MonoBehaviour
 
 	private GUIStyle _brand;
 
+	private static readonly StringBuilder _brandBuilder = new StringBuilder(512);
+
 	private GUIStyle _verPill;
 
 	private GUIStyle _tabStyle;
@@ -751,7 +753,7 @@ public sealed class AmethystMenu : MonoBehaviour
 			AmethystLogo.Draw(new Rect(14f, 18f, logoSize, logoSize));
 		}
 		float titleX = hasLogo ? 14f + logoSize + 10f : 14f;
-		DrawText(new Rect(titleX, 14f, Mathf.Max(120f, w - titleX - 200f), 34f), AmethystText.T("PanelTitle"), _brand);
+		DrawText(new Rect(titleX, 14f, Mathf.Max(120f, w - titleX - 200f), 34f), BrandText(p, GUI.color.a), _brand);
 		if (AmethystVersionChecker.UpdateAvailable)
 		{
 			Color textColor = _verPill.normal.textColor;
@@ -2115,6 +2117,59 @@ public sealed class AmethystMenu : MonoBehaviour
 		int radius3 = Mathf.RoundToInt(num6 / 2f);
 		AmethystStyle.FillRounded(new Rect(num7, track.y + 4f, num6, num6), A(Color.black, 0.22f), radius3);
 		AmethystStyle.FillRounded(new Rect(num7, track.y + 3f, num6, num6), Color.Lerp(current.Muted, Color.white, num4), radius3);
+	}
+
+	private const int BrandGradSteps = 32;
+
+	private const float BrandGradSpeed = 12f;
+
+	private static int BrandWrap(int i) => (i % BrandGradSteps + BrandGradSteps) % BrandGradSteps;
+
+	private static string BrandText(AmethystPalette p, float fade)
+		=> GradientText(AmethystText.T("PanelTitle"), p, fade);
+
+	private static string GradientText(string text, AmethystPalette p, float fade)
+	{
+		if (string.IsNullOrEmpty(text)) return text;
+
+		Color.RGBToHSV(p.Accent, out float h, out float s, out float v);
+		s = Mathf.Max(s, 0.72f);
+		v = Mathf.Max(v, 0.88f);
+
+		int phase = (int)(Time.unscaledTime * BrandGradSpeed);
+
+		StringBuilder sb = _brandBuilder;
+		sb.Length = 0;
+
+		for (int i = 0; i < text.Length; i++)
+		{
+			char ch = text[i];
+			if (ch == ' ')
+			{
+				sb.Append(' ');
+				continue;
+			}
+
+			int idx = BrandWrap(phase - i);
+			float t = idx / (float)BrandGradSteps;
+			float w = 0.5f + 0.5f * Mathf.Sin(t * Mathf.PI * 2f);
+			float spark = Mathf.Pow(w, 6f);
+			float deep = Mathf.Pow(1f - w, 3f);
+
+			float hh = Mathf.Repeat(h + Mathf.Lerp(-0.06f, 0.06f, w), 1f);
+			float ss = Mathf.Clamp01(Mathf.Lerp(Mathf.Lerp(s, 1f, deep * 0.35f), s * 0.5f, spark));
+			float vv = Mathf.Clamp01(Mathf.Lerp(Mathf.Lerp(v, v * 0.78f, deep), 1f, spark));
+
+			sb.Append("<color=#");
+			Color c = Color.HSVToRGB(hh, ss, vv);
+			c.a = Mathf.Clamp01(fade);
+			sb.Append(ColorUtility.ToHtmlStringRGBA(c));
+			sb.Append('>');
+			sb.Append(ch);
+			sb.Append("</color>");
+		}
+
+		return sb.ToString();
 	}
 
 	private void HoverFill(Rect r)
