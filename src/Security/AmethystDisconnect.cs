@@ -278,6 +278,27 @@ internal static class AmethystDisconnect
         catch { return false; }
     }
 
+    internal static void ForgetClient(int clientId)
+    {
+        try
+        {
+            if (clientId < 0) return;
+            Reasons.Remove(clientId);
+            OurActions.Remove(clientId);
+            AnnouncedLeaves.Remove(clientId);
+        }
+        catch { }
+    }
+
+    internal static void ForgetPlayer(int playerId)
+    {
+        try
+        {
+            if (playerId >= 0) PlayerReasons.Remove(playerId);
+        }
+        catch { }
+    }
+
     internal static void Clear()
     {
         Reasons.Clear();
@@ -320,6 +341,29 @@ internal static class AmethystDisconnectLeftPatch
     private static void Postfix(ClientData data, DisconnectReasons reason)
     {
         try { if (data != null) AmethystDisconnect.RecordById(data.Id, reason); } catch { }
+    }
+}
+
+[HarmonyPatch(typeof(AmongUsClient), "OnPlayerJoined")]
+internal static class AmethystDisconnectJoinPatch
+{
+    private static void Prefix([HarmonyArgument(0)] ClientData data)
+    {
+        try { if (data != null) AmethystDisconnect.ForgetClient(data.Id); } catch { }
+    }
+}
+
+[HarmonyPatch(typeof(GameData), "AddPlayer")]
+internal static class AmethystDisconnectAddPlayerPatch
+{
+    private static void Postfix([HarmonyArgument(0)] PlayerControl player, NetworkedPlayerInfo __result)
+    {
+        try
+        {
+            int playerId = __result != null ? __result.PlayerId : (player != null ? player.PlayerId : -1);
+            AmethystDisconnect.ForgetPlayer(playerId);
+        }
+        catch { }
     }
 }
 
