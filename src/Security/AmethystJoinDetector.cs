@@ -14,7 +14,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
     private readonly List<int> _live = new List<int>();
     private readonly List<int> _stale = new List<int>();
     private readonly Dictionary<int, string> _names = new Dictionary<int, string>();
-    private readonly Dictionary<int, int> _colors = new Dictionary<int, int>();
     private readonly Dictionary<int, RecentEntry> _seen = new Dictionary<int, RecentEntry>();
     private bool _primed;
     private float _next;
@@ -40,7 +39,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
         _known.Clear();
         _pending.Clear();
         _names.Clear();
-        _colors.Clear();
         _seen.Clear();
         AmethystDisconnect.Clear();
         _primed = false;
@@ -81,7 +79,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
             }
             if (!string.IsNullOrEmpty(resolved)) _names[client.Id] = resolved;
             else if (!_names.ContainsKey(client.Id)) _names[client.Id] = AmethystText.T("Player_2");
-            try { _colors[client.Id] = AmethystColors.ColorId(client); } catch { }
             if (client.Id != net.ClientId && (!_seen.TryGetValue(client.Id, out RecentEntry rec) || rec.Level == "?"))
                 _seen[client.Id] = Snapshot(client, _names[client.Id]);
 
@@ -117,7 +114,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
             if (selfPresent) { AnnounceLeave(id); Remember(id); }
             _known.Remove(id);
             _names.Remove(id);
-            _colors.Remove(id);
             _seen.Remove(id);
         }
 
@@ -167,33 +163,16 @@ public sealed class AmethystJoinDetector : MonoBehaviour
         string level = ResolveLevel(client);
 
         string platform = "?";
-        string raw = string.Empty;
         try
         {
             if (client.PlatformData != null)
-            {
                 platform = PlatformLabel(client.PlatformData.Platform);
-                raw = CleanRaw(client.PlatformData.PlatformName);
-            }
         }
         catch { }
-
-        string levelStr = AmethystText.IsChinese ? $"{level}级" : $"{AmethystText.T("Lv")}{level}";
-        string tail = $"{levelStr} · {platform}";
-        if (raw.Length > 0) tail += $" · {raw}";
 
         string fc = string.Empty, puid = string.Empty;
         try { fc = client.FriendCode ?? string.Empty; } catch { }
         try { puid = client.ProductUserId ?? string.Empty; } catch { }
-        string extra = string.Empty;
-        if (fc.Length > 0) extra += " · FC " + fc;
-        if (puid.Length > 0) extra += " · PUID " + puid;
-
-        AmethystNotifyKind kind = AmethystNotifyKind.Info;
-        string mark = "＋ ";
-        string nameShow = AmethystColors.Name(client) ?? name;
-        
-        AmethystEventLog.Add(mark + nameShow + " " + AmethystText.T("Joined") + " · " + tail + extra, kind, AmethystEventCat.Join);
 
         AmethystHistory.Player(
             AmethystText.T("HistoryJoin"),
@@ -208,13 +187,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
     {
         if (!AmethystDisconnect.MarkLeaveAnnounced(id)) return;
         string name = _names.TryGetValue(id, out string n) ? n : AmethystText.T("Player_2");
-        string nameShow = _colors.TryGetValue(id, out int cid) ? AmethystColors.Name(name, cid) : name;
-        
-        string reason = AmethystDisconnect.TryGetAction(id, out bool ourBan, out string ourReason, out bool ours)
-            ? AmethystDisconnect.ActionPhrase(ourBan, ours ? ourReason : string.Empty)
-            : ReasonText(AmethystDisconnect.Get(id));
-        
-        AmethystEventLog.Add("－ " + nameShow + " " + reason, AmethystNotifyKind.Warning, AmethystEventCat.Join);
 
         string level = "?", platform = "?", fc = string.Empty, puid = string.Empty;
         if (_seen.TryGetValue(id, out RecentEntry e) && e != null)
@@ -238,31 +210,6 @@ public sealed class AmethystJoinDetector : MonoBehaviour
         }
 
         AmethystHistory.Player(AmethystText.T("HistoryLeave"), name, fc, puid, platform, level);
-    }
-
-    private static string ReasonText(DisconnectReasons reason)
-    {
-        switch (reason)
-        {
-            case DisconnectReasons.ExitGame:
-            case DisconnectReasons.IntentionalLeaving:
-                return AmethystText.T("DisconnectLeft");
-            case DisconnectReasons.ClientTimeout:
-                return AmethystText.T("DisconnectTimeout");
-            case DisconnectReasons.Kicked:
-                return AmethystText.T("DisconnectKicked");
-            case DisconnectReasons.Banned:
-                return AmethystText.T("DisconnectBanned");
-            case DisconnectReasons.Hacking:
-                return AmethystText.T("DisconnectHacking");
-            case DisconnectReasons.Error:
-                return AmethystText.T("DisconnectError");
-            case DisconnectReasons.Unknown:
-                return AmethystText.T("DisconnectUnknown");
-            default:
-                
-                return AmethystText.T("DisconnectLeft");
-        }
     }
 
     private static string ResolveName(ClientData client)

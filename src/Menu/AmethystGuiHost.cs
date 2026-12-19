@@ -15,12 +15,10 @@ public sealed class AmethystGuiHost : MonoBehaviour
     {
         if (_draw != null) return;
 
-        var log = GetComponent<AmethystEventLog>();
         var toast = GetComponent<AmethystToast>();
         var menu = GetComponent<AmethystMenu>();
 
         var order = new List<Action>(4);
-        if (log != null) order.Add(log.DrawGui);
         if (toast != null) order.Add(toast.DrawGui);
         order.Add(AmethystMiniMap.DrawGui);
         order.Add(Patches.AmethystLiveVoteReveal.DrawGui);

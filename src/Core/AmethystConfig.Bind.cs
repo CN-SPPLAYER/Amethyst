@@ -48,8 +48,6 @@ internal static partial class AmethystConfig
         
 
         
-        EventConsole = config.Bind("Events", "EventConsole", false, "Show the event console window.");
-        EventFilterMask = config.Bind("Events", "EventFilterMask", 127, "Event filter bitmask for the console.");
         var legacyFpsUnlock = config.Bind("QoL", "UnlockFps240", false, "Legacy frame rate option used for migration.");
         FpsLimit = config.Bind("QoL", "FpsLimit", 60, "Frame rate cap (60-240).");
         var fpsCapMigrated = config.Bind("QoL", "FpsCapMigrated", false, "Legacy frame rate settings migrated.");

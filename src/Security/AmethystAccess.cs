@@ -324,7 +324,6 @@ internal static class AmethystAccess
             if (!silent)
             {
                 AmethystToast.Push(AmethystText.T("CloudBanList"), msg, 5.0f, AmethystNotifyKind.Success);
-                AmethystEventLog.Add(msg, AmethystNotifyKind.Success, AmethystEventCat.Other);
             }
             AmethystPlugin.Logger?.LogInfo($"[CloudBan] {msg}");
         }

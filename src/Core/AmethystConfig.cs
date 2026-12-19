@@ -41,9 +41,6 @@ internal static partial class AmethystConfig
 
     
 
-    internal static ConfigEntry<bool> EventConsole;
-    internal static ConfigEntry<int> EventFilterMask;
-
     internal static ConfigEntry<int> FpsLimit;
     internal static ConfigEntry<bool> AutoReturnLobby;
     internal static ConfigEntry<bool> AutoRejoinLobby;

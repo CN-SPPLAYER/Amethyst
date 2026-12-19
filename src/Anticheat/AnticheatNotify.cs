@@ -26,7 +26,6 @@ internal static class AnticheatNotify
     private static void Push(string title, string body, AmethystNotifyKind kind)
     {
         try { AmethystToast.Push(title, body, 10f, kind); } catch { }
-        try { AmethystEventLog.Add(title + ": " + body, kind); } catch { }
         AmethystPlugin.Logger?.LogWarning("[Anticheat] " + body);
     }
 

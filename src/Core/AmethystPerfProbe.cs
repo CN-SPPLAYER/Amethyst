@@ -5,7 +5,7 @@ namespace Amethyst;
 
 internal static class AmethystPerfProbe
 {
-    internal const int Count = 20;
+    internal const int Count = 19;
 
     private static readonly long[] Acc = new long[Count];      
     private static readonly int[] Hits = new int[Count];
@@ -126,7 +126,6 @@ internal static class AmethystPerfProbe
         "MeetingInfo",  
         "RoleTagMenu",  
         "Toast",        
-        "EventLog",     
         "Recap",        
         "OutfitSaver",  
         "AutoLobby",    
@@ -151,12 +150,11 @@ internal static class Section
     internal const int S_MeetingInfo = 4;
     internal const int S_RoleTagMenu = 5;
     internal const int S_Toast = 6;
-    internal const int S_EventLog = 7;
-    internal const int S_OutfitSaver = 9;
-    internal const int S_JoinDetect = 11;
-    internal const int S_AccessGuard = 12;
-    internal const int S_Other = 16;
-    internal const int S_ChatMain = 17;
-    internal const int S_ChatAux = 18;
-    internal const int S_ColorBlind = 19;
+    internal const int S_OutfitSaver = 8;
+    internal const int S_JoinDetect = 10;
+    internal const int S_AccessGuard = 11;
+    internal const int S_Other = 15;
+    internal const int S_ChatMain = 16;
+    internal const int S_ChatAux = 17;
+    internal const int S_ColorBlind = 18;
 }

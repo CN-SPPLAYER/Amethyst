@@ -1596,10 +1596,6 @@ public sealed class AmethystMenu : MonoBehaviour
 		y2 = val.y;
 		Toggle(val.x, ref y2, val.width, AmethystText.T("BlockTelemetry"), AmethystConfig.BlockTelemetry);
 
-		val = Card(x, ref y, w, AmethystText.T("EVENTS"), Rows(1));
-		y2 = val.y;
-		Toggle(val.x, ref y2, val.width, AmethystText.T("EventConsole"), AmethystConfig.EventConsole);
-
 		val = Card(x, ref y, w, AmethystText.T("Hotkeys"), Rows(3));
 		y2 = val.y;
 		KeyRow(val.x, ref y2, val.width, AmethystText.T("OpenMenuKey"), AmethystConfig.MenuKey);
