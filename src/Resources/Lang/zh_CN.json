@@ -161,6 +161,7 @@
   "ModCount": "模组数量",
   "MoreInfo": "更多信息",
   "UnlockAllCosmetics": "解锁所有装扮",
+  "AllowActivatingCompletedCosmicubes": "允许激活已完成的宇宙方块",
   "Version": "版本",
   "Viper": "毒蛇",
   "WaitingForOtherPlayers": "等待其他玩家 ({0}/{1})",

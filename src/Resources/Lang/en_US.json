@@ -161,6 +161,7 @@
   "ModCount": "Loaded mods",
   "MoreInfo": "More info",
   "UnlockAllCosmetics": "Unlock all cosmetics",
+  "AllowActivatingCompletedCosmicubes": "Allow activating completed Cosmicubes",
   "Version": "Version",
   "Viper": "Viper",
   "WaitingForOtherPlayers": "Waiting for other players ({0}/{1})",

@@ -50,3 +50,14 @@ internal static class AmethystUnlockCosmeticsPurchasePatch
         return false;
     }
 }
+
+[HarmonyPatch(typeof(CosmicubeManager), "IsCompleted")]
+internal static class AmethystAllowActivatingCompletedCosmicubesPatch
+{
+    public static bool Prefix(ref bool __result)
+    {
+        if (AmethystConfig.AllowActivatingCompletedCosmicubes == null || !AmethystConfig.AllowActivatingCompletedCosmicubes.Value) return true;
+        __result = false;
+        return false;
+    }
+}

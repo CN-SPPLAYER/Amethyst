@@ -161,6 +161,7 @@
   "ModCount": "Кол-во модов",
   "MoreInfo": "Больше информации",
   "UnlockAllCosmetics": "Разблокировать все косметические предметы",
+  "AllowActivatingCompletedCosmicubes": "Разрешить активацию завершённых космокубов",
   "Version": "Версия",
   "Viper": "Гадюка",
   "WaitingForOtherPlayers": "Ожидание игроков ({0}/{1})",

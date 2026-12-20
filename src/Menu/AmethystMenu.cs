@@ -1468,7 +1468,7 @@ public sealed class AmethystMenu : MonoBehaviour
 
 	private void DrawLocal(float x, ref float y, float w)
 	{
-		Rect val = Card(x, ref y, w, AmethystText.T("OtherAppearance"), Rows(9));
+		Rect val = Card(x, ref y, w, AmethystText.T("OtherAppearance"), Rows(10));
 		float y2 = val.y;
 		CycleRow(val.x, ref y2, val.width, AmethystText.T("BodyShape"), BodyShapeName(AmethystConfig.BodyShape != null ? AmethystConfig.BodyShape.Value : 0), delegate
 		{
@@ -1484,6 +1484,7 @@ public sealed class AmethystMenu : MonoBehaviour
 			Amethyst.Patches.AmethystFestiveDecor.ApplyLive();
 		});
 		Toggle(val.x, ref y2, val.width, AmethystText.T("UnlockAllCosmetics"), AmethystConfig.UnlockAllCosmetics);
+		Toggle(val.x, ref y2, val.width, AmethystText.T("AllowActivatingCompletedCosmicubes"), AmethystConfig.AllowActivatingCompletedCosmicubes);
 		CycleRow(val.x, ref y2, val.width, AmethystText.T("MeetingSound"), Amethyst.Patches.AmethystMeetingSoundCatalog.Name(AmethystConfig.MeetingSound != null ? AmethystConfig.MeetingSound.Value : 0), delegate
 		{
 			if (AmethystConfig.MeetingSound == null) return;

@@ -81,6 +81,7 @@ internal static partial class AmethystConfig
     internal static ConfigEntry<bool> PingShowHost;
     internal static ConfigEntry<bool> BetterCooldownDisplay;
     internal static ConfigEntry<bool> UnlockAllCosmetics;
+    internal static ConfigEntry<bool> AllowActivatingCompletedCosmicubes;
     internal static ConfigEntry<bool> RoomInfoDisplay;
 
     internal static ConfigEntry<bool> ShowRolesWhenDead;

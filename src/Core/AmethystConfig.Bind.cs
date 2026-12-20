@@ -95,6 +95,7 @@ internal static partial class AmethystConfig
         PingShowHost = config.Bind("Other", "PingShowHost", true, "Better ping display: show the host's name.");
         BetterCooldownDisplay = config.Bind("Other", "BetterCooldownDisplay", true, "Use improved cooldown colors and values.");
         UnlockAllCosmetics = config.Bind("Other", "UnlockAllCosmetics", false, "Unlock all cosmetics (hats, skins, pets, visors, nameplates).");
+        AllowActivatingCompletedCosmicubes = config.Bind("Other", "AllowActivatingCompletedCosmicubes", false, "Allow activating completed Cosmicubes.");
         RoomInfoDisplay = config.Bind("Other", "RoomInfoDisplay", true, "Find Game: show host name, host platform and room code on each lobby row.");
         RoomSortByPlayerCount = config.Bind("Other", "RoomSortByPlayerCount", true, "Find Game: sort lobby rows by player count (most crowded first), then by host name (reference: BetterAmongUs 1.3.4 row sorting).");
         ExpandLobbySearch = config.Bind("Other", "ExpandLobbySearch", true, "Find Game: show up to 10 lobbies in a scrollable list (applies after reopening the Find Game screen).");
