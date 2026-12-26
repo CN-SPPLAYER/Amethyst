@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using TMPro;
@@ -40,6 +40,7 @@ public sealed class AmethystNameRendering : MonoBehaviour
 
             int frame = Time.frameCount;
             bool forceAllNames = AmethystPlayerCacheStore.LocalDead && !mixup
+                                 && AmethystGameState.ShowCrewmateNames()
                                  && (InHideAndSeek() || frame % 10 == 0);
 
             for (int i = 0; i < list.Count; i++)
@@ -59,7 +60,6 @@ public sealed class AmethystNameRendering : MonoBehaviour
 
                 if (!textVisible)
                 {
-                    AmethystTextVisibility.MarkHidden(c.Id);
                     try
                     {
                         if (enabled) text.enabled = false;
@@ -70,16 +70,23 @@ public sealed class AmethystNameRendering : MonoBehaviour
                 }
 
                 bool gameVisible = forceAllNames || AmethystTextVisibility.GameNameVisible(c);
-                if (gameVisible || AmethystTextVisibility.WasModHidden(c.Id))
+                if (!gameVisible)
                 {
                     try
                     {
-                        if (!enabled) text.enabled = true;
-                        if (!active) text.gameObject.SetActive(true);
+                        if (enabled) text.enabled = false;
+                        if (active) text.gameObject.SetActive(false);
                     }
                     catch { }
+                    continue;
                 }
-                if (gameVisible) AmethystTextVisibility.ClearModHidden(c.Id);
+
+                try
+                {
+                    if (!enabled) text.enabled = true;
+                    if (!active) text.gameObject.SetActive(true);
+                }
+                catch { }
 
                 if (mixup)
                 {
@@ -89,13 +96,6 @@ public sealed class AmethystNameRendering : MonoBehaviour
 
                 if (c.Id == AmethystPlayerCacheStore.LocalId)
                 {
-                    try
-                    {
-                        if (!enabled) text.enabled = true;
-                        if (!active) text.gameObject.SetActive(true);
-                    }
-                    catch { }
-
                     ApplyBodyColor(c, text);
                     continue;
                 }

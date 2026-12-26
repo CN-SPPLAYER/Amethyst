@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using InnerNet;
@@ -49,10 +49,15 @@ internal static class AmethystMushroomMixup
         try { pc.cosmetics.ToggleNameVisible(false); } catch { }
     }
 
-    internal static void ShowName(PlayerControl pc)
+    internal static void RestoreName(PlayerControl pc)
     {
         if (!AmethystColors.NameColorsOn || !Alive(pc) || pc.cosmetics == null) return;
-        try { pc.cosmetics.ToggleNameVisible(true); } catch { }
+        try
+        {
+            bool visible = AmethystGameState.ShowCrewmateNames();
+            if (pc.cosmetics.isNameVisible != visible) pc.cosmetics.ToggleNameVisible(visible);
+        }
+        catch { }
     }
 
     private static int _lastApplyFrame = -999;
@@ -103,8 +108,14 @@ internal static class AmethystMushroomMixup
                 } 
                 catch { continue; }
 
-                if (hide && visible) HideName(pc);
-                else if (!hide && !visible) ShowName(pc);
+                if (hide)
+                {
+                    if (visible) HideName(pc);
+                }
+                else
+                {
+                    RestoreName(pc);
+                }
             }
         }
         catch { }
@@ -120,5 +131,5 @@ internal static class AmethystMixUpOutfitPatch
 [HarmonyPatch(typeof(PlayerControl), "FixMixedUpOutfit")]
 internal static class AmethystFixMixedUpOutfitPatch
 {
-    private static void Postfix(PlayerControl __instance) => AmethystMushroomMixup.ShowName(__instance);
+    private static void Postfix(PlayerControl __instance) => AmethystMushroomMixup.RestoreName(__instance);
 }

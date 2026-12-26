@@ -8,24 +8,19 @@ namespace Amethyst.Patches;
 
 internal static class AmethystBodyShape
 {
-    internal const float NameY = 0f;
+    private const float NativeNameYWithoutHat = 0.8f;
+    private const float NativeNameYWithHat = 1.0f;
+    private const float NativeNameZ = -0.5f;
 
-    private static readonly HashSet<int> NameTracked = new HashSet<int>();
+    private static readonly HashSet<int> RewiredBodies = new HashSet<int>();
 
     private static int _lastShape = -1;
-    private static float _restoreUntil;
-    private static float _nextSeed;
 
     internal static int Value => AmethystConfig.BodyShape != null ? AmethystConfig.BodyShape.Value : 0;
 
     internal static bool Classic => Value == 1;
     internal static bool Horse => Value == 2;
     internal static bool Long => Value == 3;
-
-    internal static void Reset()
-    {
-        NameTracked.Clear();
-    }
 
     internal static void Apply()
     {
@@ -34,21 +29,16 @@ internal static class AmethystBodyShape
             var all = PlayerControl.AllPlayerControls;
             if (all == null) return;
 
-            bool longNow = Value == 3;
-            bool normal = Value == 0;
-
             int shape = Value;
-            int prev = _lastShape;
-            if (prev == 3 && shape != 3) _restoreUntil = Time.unscaledTime + 5f;
+            bool longNow = shape == 3;
+            bool normal = shape == 0;
+            bool wasLong = _lastShape == 3 || AnyLongBodyActive();
             _lastShape = shape;
 
-            bool keepBaseline = prev == 0 || prev == 1;
             for (int i = 0; i < all.Count; i++)
             {
                 PlayerControl pc = all[i];
                 if (pc == null || pc.MyPhysics == null) continue;
-
-                if (longNow) SnapshotNameRaw(pc, keepBaseline);
 
                 try
                 {
@@ -56,15 +46,23 @@ internal static class AmethystBodyShape
                 }
                 catch { }
 
-                if (longNow) continue;
+                if (longNow)
+                {
+                    EnableLongBody(pc);
+                    continue;
+                }
 
                 try
                 {
                     LongBoiPlayerBody body = pc.GetComponent<LongBoiPlayerBody>();
-                    if (body != null && !body.ShouldLongAround)
+                    if (body != null)
                     {
                         body.StopAllCoroutines();
+                        body.ShouldLongAround = false;
                         body.enabled = false;
+                        if (body.headSprite != null) body.headSprite.gameObject.SetActive(false);
+                        if (body.neckSprite != null) body.neckSprite.gameObject.SetActive(false);
+                        if (body.foregroundNeckSprite != null) body.foregroundNeckSprite.gameObject.SetActive(false);
                     }
                 }
                 catch { }
@@ -80,7 +78,7 @@ internal static class AmethystBodyShape
                     if (normal && cos.currentBodySprite != null && cos.currentBodySprite.BodySprite != null)
                         cos.currentBodySprite.BodySprite.transform.localScale = new Vector3(0.5f, 0.5f, 1f);
 
-                    RestoreName(pc, cos);
+                    if (wasLong) RestoreNamePosition(pc, cos);
                 }
                 catch { }
             }
@@ -91,106 +89,79 @@ internal static class AmethystBodyShape
         }
     }
 
-    internal static void CaptureAll()
+    private static bool AnyLongBodyActive()
     {
-        if (Value == 3) return;
-
         try
         {
             var all = PlayerControl.AllPlayerControls;
-            if (all == null) return;
+            if (all == null) return false;
 
-            for (int i = 0; i < all.Count; i++) SnapshotName(all[i]);
+            for (int i = 0; i < all.Count; i++)
+            {
+                PlayerControl pc = all[i];
+                if (pc == null) continue;
+                LongBoiPlayerBody body = pc.GetComponent<LongBoiPlayerBody>();
+                if (body != null && body.ShouldLongAround) return true;
+            }
         }
         catch { }
+        return false;
     }
 
-    internal static void SnapshotName(PlayerControl pc)
+    private static void EnableLongBody(PlayerControl pc)
     {
-        if (pc == null) return;
-        if (!IsPlainBody(pc)) return;
-        NameTracked.Add(pc.GetInstanceID());
-    }
+        LongBoiPlayerBody body = pc.GetComponent<LongBoiPlayerBody>();
+        if (body == null) return;
 
-    private static void SnapshotNameRaw(PlayerControl pc, bool allow)
-    {
-        if (!allow) return;
-        if (pc == null) return;
-        NameTracked.Add(pc.GetInstanceID());
-    }
+        EnsureLongBodyRewired(body);
+        body.enabled = true;
+        body.ShouldLongAround = true;
+        if (body.headSprite != null) body.headSprite.gameObject.SetActive(true);
+        if (body.neckSprite != null) body.neckSprite.gameObject.SetActive(true);
+        if (body.foregroundNeckSprite != null) body.foregroundNeckSprite.gameObject.SetActive(true);
+        if (body.hideCosmeticsQC && body.cosmeticLayer != null) body.cosmeticLayer.SetHatVisorVisible(false);
 
-    private static bool IsPlainBody(PlayerControl pc)
-    {
-        try
+        PlayerControl owner = body.myPlayerControl;
+        if (owner != null && owner.Data != null && owner.Data.DefaultOutfit != null)
         {
-            PlayerBodyTypes type = pc.BodyType;
-            return type != PlayerBodyTypes.Long && type != PlayerBodyTypes.LongSeeker
-                && type != PlayerBodyTypes.Horse;
+            body.StopAllCoroutines();
+            body.SetHeightFromColor(owner.Data.DefaultOutfit.ColorId);
         }
-        catch { return true; }
     }
 
-    internal static void EnforceAll()
+    internal static void EnsureLongBodyRewired(LongBoiPlayerBody body)
     {
-        if (Value == 3) return;
-        if (NameTracked.Count == 0) return;
+        if (body == null) return;
+        int id = body.GetInstanceID();
+        if (RewiredBodies.Contains(id)) return;
 
-        try
-        {
-            var all = PlayerControl.AllPlayerControls;
-            if (all == null) return;
+        CosmeticsLayer layer = body.cosmeticLayer;
+        if (layer == null) return;
 
-            for (int i = 0; i < all.Count; i++) Enforce(all[i]);
-        }
-        catch { }
+        layer.OnSetBodyAsGhost += (Action)body.SetPoolableGhost;
+        layer.OnColorChange += (Action<int>)body.SetHeightFromColor;
+        layer.OnCosmeticSet += (Action<string, int, CosmeticsLayer.CosmeticKind>)body.OnCosmeticSet;
+        body.gameObject.layer = 8;
+        RewiredBodies.Add(id);
     }
 
-    internal static void Enforce(PlayerControl pc)
+    private static void RestoreNamePosition(PlayerControl pc, CosmeticsLayer cos)
     {
-        if (pc == null) return;
-        if (Value == 3) return;
-        if (!IsPlainBody(pc)) return;
-        if (!NameTracked.Contains(pc.GetInstanceID())) return;
-
+        string hatId = null;
         try
         {
-            CosmeticsLayer cos = pc.cosmetics;
-            if (cos != null) RestoreName(pc, cos);
+            if (pc.CurrentOutfit != null) hatId = pc.CurrentOutfit.HatId;
+            else if (pc.Data != null && pc.Data.DefaultOutfit != null) hatId = pc.Data.DefaultOutfit.HatId;
         }
         catch { }
-    }
 
-    private static void RestoreName(PlayerControl pc, CosmeticsLayer cos)
-    {
-        Transform t = null;
-        try { if (cos.nameText != null) t = cos.nameText.transform; } catch { t = null; }
-        if (t == null) return;
-
-        Vector3 pos = t.localPosition;
-        if (Mathf.Abs(pos.x) > 1e-4f || Mathf.Abs(pos.y - NameY) > 1e-4f || Mathf.Abs(pos.z) > 1e-4f)
-            t.localPosition = new Vector3(0f, NameY, 0f);
-
-        Vector3 scl = t.localScale;
-        if (Mathf.Abs(scl.x - 1f) > 1e-4f || Mathf.Abs(scl.y - 1f) > 1e-4f)
-            t.localScale = Vector3.one;
-    }
-
-    internal static void Tick()
-    {
-        if (Value == 3) return;
-        if (Time.unscaledTime < _nextSeed) return;
-        _nextSeed = Time.unscaledTime + 1f;
-
-        if (_lastShape == -1) _lastShape = Value;
-
-        try
+        if (string.IsNullOrEmpty(hatId))
         {
-            var all = PlayerControl.AllPlayerControls;
-            if (all == null) return;
-
-            for (int i = 0; i < all.Count; i++) SnapshotName(all[i]);
+            try { if (cos.hat != null && cos.hat.Hat != null) hatId = cos.hat.Hat.ProductId; } catch { }
         }
-        catch { }
+
+        float y = string.IsNullOrEmpty(hatId) ? NativeNameYWithoutHat : NativeNameYWithHat;
+        cos.SetNamePosition(new Vector3(0f, y, NativeNameZ));
     }
 }
 
@@ -241,13 +212,7 @@ internal static class AmethystLongBodyPatches
     {
         if (!AmethystBodyShape.Long) return false;
 
-        try
-        {
-            __instance.cosmeticLayer.OnSetBodyAsGhost += (Action)__instance.SetPoolableGhost;
-            __instance.cosmeticLayer.OnColorChange += (Action<int>)__instance.SetHeightFromColor;
-            __instance.cosmeticLayer.OnCosmeticSet += (Action<string, int, CosmeticsLayer.CosmeticKind>)__instance.OnCosmeticSet;
-            __instance.gameObject.layer = 8;
-        }
+        try { AmethystBodyShape.EnsureLongBodyRewired(__instance); }
         catch { }
 
         return false;

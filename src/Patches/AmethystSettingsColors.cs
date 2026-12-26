@@ -801,20 +801,7 @@ internal static class AmethystSettingsColors
     private static void RoleInfoPanel_TextPostfix(ViewSettingsInfoPanelRoleVariant __instance)
     {
         if (__instance == null) return;
-        if (!AmethystRoleColors.Enabled) return;
-
-        try
-        {
-            Sprite icon = __instance.iconSprite != null ? __instance.iconSprite.sprite : null;
-            RoleBehaviour role = FindRoleByIcon(icon);
-            if (role == null) return;
-
-            ColorRoleName(__instance.titleText, AmethystRoleColors.ColorOf(role.Role));
-        }
-        catch (Exception)
-        {
-            return;
-        }
+        SetWhite(__instance.titleText);
     }
 
     [HarmonyPatch(typeof(LobbyViewSettingsPane), nameof(LobbyViewSettingsPane.Update))]

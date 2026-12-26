@@ -54,6 +54,10 @@ public sealed class AmethystPlugin : BasePlugin
 
         RegisterInIl2Cpp<Patches.AmethystPlayerOverlay>();
         RegisterInIl2Cpp<Patches.AmethystRoleTagMenuScale>();
+        RegisterInIl2Cpp<Motion.MenuReveal>();
+        RegisterInIl2Cpp<Motion.BubbleReveal>();
+        RegisterInIl2Cpp<Motion.DropdownReveal>();
+        RegisterInIl2Cpp<Motion.TabSlideIndicator>();
         RegisterInIl2Cpp<Patches.AmethystSnowFlakes>();
         RegisterInIl2Cpp<Patches.AmethystMeetingInfoDisplay>();
         RegisterInIl2Cpp<Patches.AmethystJoinWatchdog>();

@@ -42,8 +42,6 @@ public sealed class AmethystHud : MonoBehaviour
 
         try { AmethystZoomApi.Tick(); } catch { }
 
-        try { Patches.AmethystBodyShape.EnforceAll(); } catch { }
-
         try
         {
             if (AmethystConfig.BetterPingDisplay != null && AmethystConfig.BetterPingDisplay.Value)
@@ -78,8 +76,6 @@ public sealed class AmethystHud : MonoBehaviour
             if (AmethystUpdateScheduler.ShouldRun(Slot.MeetingIntro)) { try { AmethystMeetingIntroNameColor.Tick(); } catch { } }
 
             try { AmethystIntroRoleColor.Tick(); } catch { }
-            try { Patches.AmethystBodyShape.Tick(); } catch { }
-
             if (AmethystUpdateScheduler.ShouldRun(Slot.Console)) { try { AmethystConsoleHider.Tick(); } catch { } }
 
             if (!Amethyst.Patches.AmethystRolePanel.HasPanel || AmethystUpdateScheduler.ShouldRun(Slot.RolePanel))

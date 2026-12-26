@@ -32,6 +32,20 @@ internal static class AmethystGameState
         }
     }
 
+    internal static bool ShowCrewmateNames()
+    {
+        try
+        {
+            GameManager manager = GameManager.Instance;
+            LogicOptions options = manager != null ? manager.LogicOptions : null;
+            return options == null || options.GetShowCrewmateNames();
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
     internal static bool MeetingActive()
     {
         try

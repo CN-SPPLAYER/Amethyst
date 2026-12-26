@@ -1473,7 +1473,6 @@ public sealed class AmethystMenu : MonoBehaviour
 		CycleRow(val.x, ref y2, val.width, AmethystText.T("BodyShape"), BodyShapeName(AmethystConfig.BodyShape != null ? AmethystConfig.BodyShape.Value : 0), delegate
 		{
 			if (AmethystConfig.BodyShape == null) return;
-			Amethyst.Patches.AmethystBodyShape.CaptureAll();
 			AmethystConfig.BodyShape.Value = (AmethystConfig.BodyShape.Value + 1) % 4;
 			Amethyst.Patches.AmethystBodyShape.Apply();
 		});
@@ -2524,4 +2523,3 @@ public sealed class AmethystMenu : MonoBehaviour
 		_homeTextW = -1f;
 	}
 }
-

@@ -1,18 +1,9 @@
-using System.Collections.Generic;
 using TMPro;
 
 namespace Amethyst;
 
 internal static class AmethystTextVisibility
 {
-    private static readonly HashSet<byte> ModHidden = new HashSet<byte>();
-
-    internal static void MarkHidden(byte id) => ModHidden.Add(id);
-
-    internal static bool WasModHidden(byte id) => ModHidden.Contains(id);
-
-    internal static void ClearModHidden(byte id) => ModHidden.Remove(id);
-
     internal static bool For(AmethystPlayerCache cache)
     {
         if (cache == null) return false;
@@ -60,13 +51,6 @@ internal static class AmethystTextVisibility
         catch { return true; }
     }
 
-    internal static bool NameVisible(AmethystPlayerCache cache)
-    {
-        if (cache == null) return true;
-        if (WasModHidden(cache.Id)) return true;
-        return GameNameVisible(cache);
-    }
-
     internal static bool NameShown(AmethystPlayerCache cache)
     {
         if (cache == null) return false;
@@ -85,8 +69,6 @@ internal static class AmethystTextVisibility
 
     internal static bool ColorBlindVisible(AmethystPlayerCache cache)
     {
-        if (!For(cache)) return false;
-        if (cache.Id == AmethystPlayerCacheStore.LocalId) return true;
-        return NameVisible(cache) && NameShown(cache);
+        return For(cache) && GameNameVisible(cache) && NameShown(cache);
     }
 }
