@@ -23,7 +23,7 @@ internal static class AmethystMainMenuArt
     private static Color Art(float a) => new Color(1f, 1f, 1f, a);
 
     private const float DisplayTime = 6f;
-    private const float FadeTime = 0.8f;
+    internal const float FadeTime = 0.8f;
 
     private static int _currentIndex = 0;
     private static float _timer = 0f;

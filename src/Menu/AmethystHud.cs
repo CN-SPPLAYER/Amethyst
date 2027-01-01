@@ -42,6 +42,8 @@ public sealed class AmethystHud : MonoBehaviour
 
         try { AmethystZoomApi.Tick(); } catch { }
 
+
+
         try
         {
             if (AmethystConfig.BetterPingDisplay != null && AmethystConfig.BetterPingDisplay.Value)
@@ -139,9 +141,14 @@ public sealed class AmethystHud : MonoBehaviour
         {
             try { AmethystCooldownColorState.Tick(hud); } catch { }
             try { AmethystAlwaysChatState.Tick(hud); } catch { }
-            
-            try { AmethystMeetingTaskPanel.Apply(hud); } catch { }
         }
+
+        AmethystMeetingTaskPanel.Apply(hud);
+    }
+
+    private void OnDestroy()
+    {
+        AmethystMeetingTaskPanel.Restore();
     }
 
     public void LateUpdate()

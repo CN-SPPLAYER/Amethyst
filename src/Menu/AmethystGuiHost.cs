@@ -22,7 +22,10 @@ public sealed class AmethystGuiHost : MonoBehaviour
         if (toast != null) order.Add(toast.DrawGui);
         order.Add(AmethystMiniMap.DrawGui);
         order.Add(Patches.AmethystLiveVoteReveal.DrawGui);
+        order.Add(AmethystRecapWindow.DrawGui);
+        order.Add(AmethystMenuButton.DrawGui);
         if (menu != null) order.Add(menu.DrawGui);
+        order.Add(Patches.AmethystLoadingScreen.DrawGui);
 
         _draw = order.ToArray();
         _errs = new int[_draw.Length];

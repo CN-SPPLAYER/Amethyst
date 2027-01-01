@@ -8,9 +8,10 @@ namespace Amethyst;
 internal static class AmethystRecapButton
 {
     private static readonly Vector3 Pos = new Vector3(-4.5f, 2.6f, -14f);
-    private static readonly Vector2 BtnScale = new Vector2(1.5f, 0.5f);
+    private static readonly Vector2 BtnScale = new Vector2(1.85f, 0.46f);
     private static readonly Color LabelColor = new Color(0.96f, 0.94f, 1f, 1f);
-    private const float FontSize = 2f;
+    private const float FontSize = 1.7f;
+    private static Color Surface => Color.Lerp(new Color(.065f, .055f, .12f), AmethystStyle.Accent, .24f);
 
     private static PassiveButton _base;
     private static PassiveButton _live;
@@ -63,7 +64,6 @@ internal static class AmethystRecapButton
                 _liveParent = parent;
                 _lastVisible = AmethystRecapWindow.IsOpen;
                 if (_live != null && _live.gameObject != null) _live.gameObject.SetActive(true);
-                AmethystRecapWindow.Refresh();
                 return;
             }
 
@@ -74,7 +74,6 @@ internal static class AmethystRecapButton
             }
 
             Position(_live);
-            AmethystRecapWindow.Refresh();
         }
         catch { }
     }
@@ -137,7 +136,6 @@ internal static class AmethystRecapButton
             {
                 try { AmethystRecapWindow.ToggleVisible(); } catch { }
                 SetLabel(b);
-                AmethystRecapWindow.Refresh();
             }));
 
             var label = b.transform.Find("FontPlacer/Text_TMP")?.GetComponent<TextMeshPro>();
@@ -173,7 +171,7 @@ internal static class AmethystRecapButton
 
             if (normalSprite != null && hoverSprite != null)
             {
-                normalSprite.color = AmethystStyle.Current.Accent;
+                normalSprite.color = Surface;
                 hoverSprite.color = AmethystStyle.Current.Accent;
             }
 
@@ -187,7 +185,7 @@ internal static class AmethystRecapButton
             if (rollover != null)
             {
                 rollover.Target = hoverSprite != null ? hoverSprite : normalSprite;
-                rollover.OutColor = AmethystStyle.Current.Accent;
+                rollover.OutColor = Surface;
                 rollover.OverColor = AmethystStyle.Current.Accent;
                 if (rollover.TargetText != null) rollover.TargetText.color = LabelColor;
             }
@@ -201,7 +199,7 @@ internal static class AmethystRecapButton
             if (normalSprite != null) normalSprite.size = BtnScale;
             if (hoverSprite != null) hoverSprite.size = BtnScale;
 
-            AmethystRecapWindow.Attach(b.transform, label);
+            AmethystRecapWindow.Attach(b.transform);
             SetLabel(b);
 
             return b;

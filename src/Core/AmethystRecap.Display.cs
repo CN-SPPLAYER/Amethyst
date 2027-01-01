@@ -28,80 +28,20 @@ internal static partial class AmethystRecap
         }
     }
 
-    internal static List<string> Rows()
+    internal static List<(bool Winner, int ColorId, string[] Cells)> Rows()
     {
-        var rows = new List<string>();
+        var rows = new List<(bool, int, string[])>(_entries.Count);
         _entries.Sort(CompareForDisplay);
-
-        int count = _entries.Count;
-        if (count == 0) return rows;
-
-        var names = new List<string>(count);
-        var progress = new List<string>(count);
-        var status = new List<string>(count);
-        var roles = new List<string>(count);
-        var deaths = new List<string>(count);
-        var winners = new List<bool>(count);
-
-        float nameEm = 0f;
-        float progressEm = 0f;
-        float statusEm = 0f;
-        float roleEm = 0f;
-        bool anyWinner = false;
-
-        for (int i = 0; i < count; i++)
+        foreach (var entry in _entries)
         {
-            RecapEntry e = _entries[i];
-            if (e == null) continue;
-
-            string faction = Tint(e.Impostor ? "RecapImpFaction" : "RecapCrewFaction", e.Impostor ? "#FF1919" : "#8CFFFF");
-            string cell = faction + "  " + AmethystColors.Name(FitName(e, faction), e.ColorId);
-            string progressText = e.ProgressText ?? string.Empty;
-            string statusText = StatusText(e);
-            string roleText = RoleText(e);
-            string deathText = DeathText(e);
-
-            names.Add(cell);
-            progress.Add(progressText);
-            status.Add(statusText);
-            roles.Add(roleText);
-            deaths.Add(deathText);
-            winners.Add(e.Winner);
-            if (e.Winner) anyWinner = true;
-
-            nameEm = Mathf.Max(nameEm, TaggedWidth(cell));
-            progressEm = Mathf.Max(progressEm, TaggedWidth(progressText));
-            statusEm = Mathf.Max(statusEm, TaggedWidth(statusText));
-            roleEm = Mathf.Max(roleEm, TaggedWidth(roleText));
+            if (entry == null) continue;
+            string faction = Tint(entry.Impostor ? "RecapImpFaction" : "RecapCrewFaction", entry.Impostor ? "#FF8898" : "#87E4DB");
+            rows.Add((entry.Winner, entry.ColorId, new[]
+            {
+                FitName(entry), faction, RoleText(entry), entry.ProgressText ?? string.Empty,
+                StatusText(entry), DeathText(entry)
+            }));
         }
-
-        if (names.Count == 0) return rows;
-
-        float namePos = anyWinner ? 1.6f : 0f;
-        float progressPos = namePos + nameEm + 1.2f;
-        float statusPos = progressPos + progressEm + 1.2f;
-        float rolePos = statusPos + statusEm + 1.2f;
-        float deathPos = rolePos + roleEm + 1.2f;
-
-        string star = "<color=#" + ColorUtility.ToHtmlStringRGB(AmethystStyle.Current.Accent) + ">★</color>";
-        var sb = new StringBuilder(192);
-
-        for (int i = 0; i < names.Count; i++)
-        {
-            sb.Clear();
-
-            if (winners[i]) sb.Append(star);
-            if (anyWinner) sb.Append(Pos(namePos));
-            sb.Append(names[i]);
-
-            if (progress[i].Length > 0) sb.Append(Pos(progressPos)).Append(progress[i]);
-            if (status[i].Length > 0) sb.Append(Pos(statusPos)).Append(status[i]);
-            if (roles[i].Length > 0) sb.Append(Pos(rolePos)).Append(roles[i]);
-            if (deaths[i].Length > 0) sb.Append(Pos(deathPos)).Append(deaths[i]);
-
-            rows.Add(sb.ToString());
-        }
-
         return rows;
     }
 
@@ -168,14 +108,12 @@ internal static partial class AmethystRecap
         return a.PlayerId.CompareTo(b.PlayerId);
     }
 
-    private static string FitName(RecapEntry e, string faction)
+    private static string FitName(RecapEntry e)
     {
         string name = string.IsNullOrEmpty(e.Name) ? ("#" + e.PlayerId) : e.Name;
         name = name.Replace('<', '\u2039').Replace('>', '\u203A').Trim();
 
-        float room = MaxNameEm - TaggedWidth(faction) - 2f;
-        if (room < 3f) room = 3f;
-        return Truncate(name, room);
+        return Truncate(name, MaxNameEm);
     }
 
     private static string Truncate(string text, float maxEm)
@@ -197,27 +135,14 @@ internal static partial class AmethystRecap
         return text.Substring(0, cut) + "…";
     }
 
-    private static float TaggedWidth(string text)
-    {
-        if (string.IsNullOrEmpty(text)) return 0f;
-
-        string plain = StripTags(text);
-        float width = 0f;
-        for (int i = 0; i < plain.Length; i++) width += CharEm(plain[i]);
-        return width;
-    }
-
     private static float CharEm(char c) => c < 0x1100 ? 0.55f : 1f;
-
-    private static string Pos(float em)
-        => "<pos=" + em.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "em>";
 
     private static string StatusText(RecapEntry e)
     {
         try
         {
-            if (e.Dead || e.Disconnected) return Tint("RecapDead", "#FF0600");
-            return Tint("RecapAlive", "#80FF00");
+            if (e.Dead || e.Disconnected) return Tint("RecapDead", "#FF8898");
+            return Tint("RecapAlive", "#71E4BC");
         }
         catch { return string.Empty; }
     }
@@ -247,7 +172,7 @@ internal static partial class AmethystRecap
                     return $"<color=#FF1919>{AmethystText.T("RecapKilledBy")}</color> {killer}";
 
                 case RecapDeath.Exile:
-                    return Tint("RecapExiled", "#6B2FBB");
+                    return Tint("RecapExiled", "#BEA5FF");
 
                 case RecapDeath.Disconnect:
                     return Tint("RecapDisconnected", "#838383");
@@ -262,7 +187,7 @@ internal static partial class AmethystRecap
     private static string Tint(string key, string hex)
         => $"<color={hex}>{AmethystText.T(key)}</color>";
 
-    private static string StripTags(string s)
+    internal static string StripTags(string s)
     {
         if (string.IsNullOrEmpty(s) || s.IndexOf('<') < 0) return s;
         var sb = new StringBuilder(s.Length);

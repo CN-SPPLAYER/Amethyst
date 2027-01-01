@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using AmongUs.Data;
 using HarmonyLib;
@@ -25,15 +25,29 @@ internal static class AmethystOutfitPrefabCachePatch
             ButtonPrefab.transform.SetParent(null, false);
             ButtonPrefab.gameObject.SetActive(false);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            AmethystPlugin.Logger?.LogWarning("[OutfitSaverUI] prefab cache failed: " + ex.Message);
+        }
     }
 }
 
 [HarmonyPatch]
 internal static class AmethystOutfitSaverUIPatch
 {
-    private static readonly List<PassiveButton> _presetButtons = new List<PassiveButton>();
-    private static readonly List<PoolablePlayer> _presetPreviews = new List<PoolablePlayer>();
+    private sealed class PreviewState
+    {
+        internal PassiveButton Button;
+        internal PoolablePlayer Preview;
+        internal AmethystOutfitData Applied;
+        internal bool Pending;
+        internal int Retries;
+        internal float StartedAt;
+        internal float NextCheckAt;
+        internal int Color = -1;
+    }
+
+    private static readonly List<PreviewState> _previews = new List<PreviewState>();
     private static PlayerTab _setupInstance;
     private static int _lastSelected = -1;
 
@@ -42,6 +56,11 @@ internal static class AmethystOutfitSaverUIPatch
     private static readonly string[] _namesZh = { "主服装", "服装一", "服装二", "服装三", "服装四", "服装五" };
 
     private static string[] Names => AmethystText.IsRussian ? _namesRu : (AmethystText.IsChinese ? _namesZh : _namesEn);
+
+    private static void Log(Exception ex)
+    {
+        AmethystPlugin.Logger?.LogWarning("[OutfitSaverUI] " + ex.Message);
+    }
 
     [HarmonyPatch(typeof(PlayerTab), "OnEnable")]
     [HarmonyPostfix]
@@ -59,54 +78,222 @@ internal static class AmethystOutfitSaverUIPatch
                 return;
             }
 
-            RefreshPreviews();
+            SyncPresets();
+            SyncAllColors();
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Log(ex);
+        }
     }
 
     private static bool Stale()
     {
         if (_setupInstance == null) return true;
-        if (_presetButtons.Count == 0) return true;
-        for (int i = 0; i < _presetButtons.Count; i++)
-            if (_presetButtons[i] != null) return false;
+        if (_previews.Count == 0) return true;
+        for (int i = 0; i < _previews.Count; i++)
+            if (_previews[i].Button != null) return false;
         return true;
     }
 
     private static void Teardown()
     {
-        for (int i = 0; i < _presetButtons.Count; i++)
+        for (int i = 0; i < _previews.Count; i++)
         {
-            PassiveButton b = _presetButtons[i];
+            PassiveButton b = _previews[i].Button;
             if (b == null) continue;
-            try { if (b.gameObject != null) UnityEngine.Object.Destroy(b.gameObject); } catch { }
+            try { if (b.gameObject != null) UnityEngine.Object.Destroy(b.gameObject); }
+            catch (Exception ex) { Log(ex); }
         }
-        _presetButtons.Clear();
-        _presetPreviews.Clear();
+        _previews.Clear();
         _setupInstance = null;
         _lastSelected = -1;
     }
 
-    private static void RefreshPreviews()
+    private static int PreviewColor()
+    {
+        try
+        {
+            return DataManager.Player != null && DataManager.Player.Customization != null
+                ? DataManager.Player.Customization.Color
+                : 0;
+        }
+        catch (Exception)
+        {
+            return 0;
+        }
+    }
+
+    private static string ProductId(CosmeticData data)
+    {
+        try { return data != null ? data.ProductId : null; }
+        catch (Exception) { return null; }
+    }
+
+    private static bool IsEmpty(string id, string emptyId)
+    {
+        return string.IsNullOrEmpty(id) || string.Equals(id, emptyId, StringComparison.Ordinal);
+    }
+
+    private static bool Matches(CosmeticData applied, string expected)
+    {
+        string actual = ProductId(applied);
+        if (string.IsNullOrEmpty(expected)) expected = string.Empty;
+        if (string.IsNullOrEmpty(actual)) actual = string.Empty;
+        return string.Equals(actual, expected, StringComparison.Ordinal);
+    }
+
+    private static bool SameOutfit(AmethystOutfitData a, AmethystOutfitData b)
+    {
+        if (a == null || b == null) return false;
+        return string.Equals(a.HatId, b.HatId, StringComparison.Ordinal)
+            && string.Equals(a.PetId, b.PetId, StringComparison.Ordinal)
+            && string.Equals(a.SkinId, b.SkinId, StringComparison.Ordinal)
+            && string.Equals(a.VisorId, b.VisorId, StringComparison.Ordinal)
+            && string.Equals(a.NamePlateId, b.NamePlateId, StringComparison.Ordinal);
+    }
+
+    private static bool HatReady(HatParent hat, string expected)
+    {
+        if (hat == null) return true;
+        if (IsEmpty(expected, HatData.EmptyId))
+            return hat.Hat == null || IsEmpty(ProductId(hat.Hat), HatData.EmptyId);
+        return Matches(hat.Hat, expected) && hat.IsLoaded;
+    }
+
+    private static bool SkinReady(SkinLayer skin, string expected)
+    {
+        if (skin == null) return true;
+        if (IsEmpty(expected, SkinData.EmptyId))
+            return skin.data == null || IsEmpty(ProductId(skin.data), SkinData.EmptyId);
+        return Matches(skin.data, expected) && skin.IsLoaded;
+    }
+
+    private static bool VisorReady(VisorLayer visor, string expected)
+    {
+        if (visor == null) return true;
+        if (IsEmpty(expected, VisorData.EmptyId))
+            return visor.visorData == null || IsEmpty(ProductId(visor.visorData), VisorData.EmptyId);
+        return Matches(visor.visorData, expected) && visor.IsLoaded;
+    }
+
+    private static bool PetReady(CosmeticsLayer cosmetics, string expected)
+    {
+        PetBehaviour pet = cosmetics.CurrentPet;
+        if (IsEmpty(expected, PetData.EmptyId))
+            return pet == null || pet.Data == null || IsEmpty(ProductId(pet.Data), PetData.EmptyId);
+        return pet != null && pet.Data != null && Matches(pet.Data, expected);
+    }
+
+    private static bool PreviewReady(PoolablePlayer preview, AmethystOutfitData data)
+    {
+        if (preview == null) return true;
+        try
+        {
+            CosmeticsLayer cosmetics = preview.Cosmetics;
+            if (cosmetics == null) return false;
+            return HatReady(cosmetics.hat, data.HatId)
+                && SkinReady(cosmetics.skin, data.SkinId)
+                && VisorReady(cosmetics.visor, data.VisorId)
+                && PetReady(cosmetics, data.PetId);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private static void SyncColor(PreviewState state, int color)
+    {
+        PoolablePlayer preview = state.Preview;
+        if (preview == null) return;
+        try
+        {
+            CosmeticsLayer cosmetics = preview.Cosmetics;
+            if (cosmetics == null) return;
+            if (cosmetics.ColorId != color) preview.SetBodyColor(color);
+            cosmetics.SetSkinColor(color);
+            cosmetics.SetHatColor(color);
+            cosmetics.SetVisorColor(color);
+            preview.SetPetColor(color);
+            state.Color = color;
+        }
+        catch (Exception ex)
+        {
+            Log(ex);
+        }
+    }
+
+    private static void SyncAllColors()
+    {
+        int color = PreviewColor();
+        for (int i = 0; i < _previews.Count; i++)
+        {
+            PreviewState state = _previews[i];
+            if (state.Preview == null) continue;
+            if (state.Color != color) SyncColor(state, color);
+        }
+    }
+
+    private static void ApplyPreview(PreviewState state, AmethystOutfitData data, int retries)
+    {
+        if (state == null || state.Preview == null || data == null) return;
+        try
+        {
+            state.Preview.UpdateFromPlayerOutfit(data.ToPlayerOutfit(), PlayerMaterial.MaskType.None, false, true);
+            state.Preview.ToggleName(false);
+        }
+        catch (Exception ex)
+        {
+            Log(ex);
+            return;
+        }
+
+        state.Applied = data.Copy();
+        state.Pending = true;
+        state.Retries = retries;
+        state.StartedAt = Time.unscaledTime;
+        state.NextCheckAt = Time.unscaledTime + 0.05f;
+        SyncColor(state, PreviewColor());
+    }
+
+    private static void SyncPresets()
     {
         var saver = AmethystOutfitSaver.Instance;
         if (saver == null) return;
         var presets = saver.Presets;
         if (presets == null) return;
 
-        for (int i = 0; i < _presetPreviews.Count && i < presets.Count; i++)
+        for (int i = 0; i < _previews.Count && i < presets.Count; i++)
         {
-            var preview = _presetPreviews[i];
-            if (preview == null) continue;
-
-            try
-            {
-                preview.UpdateFromPlayerOutfit(presets[i].ToPlayerOutfit(), PlayerMaterial.MaskType.None, false, true);
-                if (DataManager.Player != null && DataManager.Player.Customization != null)
-                    preview.SetBodyColor(DataManager.Player.Customization.Color);
-            }
-            catch { }
+            PreviewState state = _previews[i];
+            AmethystOutfitData data = presets[i];
+            if (data == null) continue;
+            if (state.Applied == null || !SameOutfit(state.Applied, data))
+                ApplyPreview(state, data, 0);
         }
+    }
+
+    private static void VerifyPreview(PreviewState state, AmethystOutfitData data, int color)
+    {
+        float now = Time.unscaledTime;
+        if (state.Pending && now >= state.NextCheckAt)
+        {
+            state.NextCheckAt = now + 0.1f;
+            if (PreviewReady(state.Preview, data))
+            {
+                state.Pending = false;
+                SyncColor(state, color);
+                state.Color = -1;
+            }
+            else if (now - state.StartedAt > 3f && state.Retries < 1)
+            {
+                ApplyPreview(state, data, state.Retries + 1);
+                return;
+            }
+        }
+
+        if (state.Color != color) SyncColor(state, color);
     }
 
     private static void SetupPresets(PlayerTab tab)
@@ -114,8 +301,7 @@ internal static class AmethystOutfitSaverUIPatch
         var saver = AmethystOutfitSaver.Instance;
         if (saver == null) return;
 
-        _presetButtons.Clear();
-        _presetPreviews.Clear();
+        _previews.Clear();
 
         PassiveButton prefab = AmethystOutfitPrefabCachePatch.ButtonPrefab;
         if (prefab == null) return;
@@ -135,9 +321,9 @@ internal static class AmethystOutfitSaverUIPatch
                 if (idx == saver.SelectedPreset) return;
                 saver.ApplyPresetFromUI(idx);
 
-                for (int b = 0; b < _presetButtons.Count; b++)
+                for (int b = 0; b < _previews.Count; b++)
                 {
-                    var button = _presetButtons[b];
+                    var button = _previews[b].Button;
                     if (button == null) continue;
                     if (b == idx) button.SetPassiveButtonHoverStateActive();
                     else button.SetPassiveButtonHoverStateInactive();
@@ -152,27 +338,25 @@ internal static class AmethystOutfitSaverUIPatch
                         else tab.PlayerPreview.UpdateFromDataManager(PlayerMaterial.MaskType.None);
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Log(ex);
+                }
 
-                RefreshPreviews();
+                SyncPresets();
+                SyncAllColors();
             };
 
             PassiveButton btn = CreatePresetButton(tab, Names[i], new Vector3(2.5f, 1.55f - i * 0.45f, 0f), out PoolablePlayer preview, onClick);
 
-            if (preview != null)
+            var state = new PreviewState
             {
-                try
-                {
-                    preview.UpdateFromPlayerOutfit(data.ToPlayerOutfit(), PlayerMaterial.MaskType.None, false, true);
-                    preview.ToggleName(false);
-                    if (DataManager.Player != null && DataManager.Player.Customization != null)
-                        preview.SetBodyColor(DataManager.Player.Customization.Color);
-                }
-                catch { }
-            }
+                Button = btn,
+                Preview = preview
+            };
+            _previews.Add(state);
 
-            _presetPreviews.Add(preview);
-            _presetButtons.Add(btn);
+            if (preview != null) ApplyPreview(state, data, 0);
         }
     }
 
@@ -224,7 +408,11 @@ internal static class AmethystOutfitSaverUIPatch
 
             return btn;
         }
-        catch { return null; }
+        catch (Exception ex)
+        {
+            Log(ex);
+            return null;
+        }
     }
 
     [HarmonyPatch(typeof(PlayerTab), "Update")]
@@ -241,9 +429,9 @@ internal static class AmethystOutfitSaverUIPatch
             if (sel != _lastSelected)
             {
                 _lastSelected = sel;
-                for (int i = 0; i < _presetButtons.Count && i < 6; i++)
+                for (int i = 0; i < _previews.Count && i < 6; i++)
                 {
-                    var btn = _presetButtons[i];
+                    var btn = _previews[i].Button;
                     if (btn == null) continue;
                     if (i == sel) btn.SetPassiveButtonHoverStateActive();
                     else btn.SetPassiveButtonHoverStateInactive();
@@ -251,20 +439,30 @@ internal static class AmethystOutfitSaverUIPatch
             }
 
             if (DataManager.Player == null || DataManager.Player.Customization == null) return;
-            int color = DataManager.Player.Customization.Color;
+            int color = PreviewColor();
+            var presets = saver.Presets;
+            if (presets == null) return;
 
-            for (int i = 0; i < _presetPreviews.Count && i < 6; i++)
+            for (int i = 0; i < _previews.Count && i < presets.Count; i++)
             {
-                var p = _presetPreviews[i];
-                if (p == null) continue;
-                try
+                PreviewState state = _previews[i];
+                if (state.Preview == null) continue;
+                AmethystOutfitData data = presets[i];
+                if (data == null) continue;
+
+                if (state.Applied == null || !SameOutfit(state.Applied, data))
                 {
-                    if (p.Cosmetics.ColorId != color) p.SetBodyColor(color);
+                    ApplyPreview(state, data, 0);
+                    continue;
                 }
-                catch { }
+
+                VerifyPreview(state, data, color);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Log(ex);
+        }
     }
 
     private static void SetLayersBtn(GameObject go, string layerName)
@@ -281,6 +479,9 @@ internal static class AmethystOutfitSaverUIPatch
         {
             if (t != null && t.gameObject != null) t.gameObject.SetActive(false);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Log(ex);
+        }
     }
 }

@@ -1,373 +1,123 @@
-using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text;
 using AmongUs.Data;
-using TMPro;
 using UnityEngine;
 
 namespace Amethyst;
 
 internal static class AmethystRecapWindow
 {
-    private const float FontSize = 1.25f;
-    private const float PadX = 0.4f;
-    private const float PadY = 0.5f;
-    private const int PanelTextureSize = 256;
-    private const int PanelRadius = 30;
+    private static Transform parent;
+    private static bool visible;
+    private static int version = -1;
+    private static string language;
+    private static List<(bool Winner, int ColorId, string[] Cells)> rows;
+    private static readonly float[] Columns = { 42, 240, 393, 645, 770, 888, 1120 };
+    private static GUIStyle label;
+    private static float openedAt;
+    private static readonly Color Muted = new(.68f, .69f, .79f);
+    internal static bool IsOpen => visible && parent != null;
+    private static void Show() { visible = true; openedAt = Time.unscaledTime; }
+    internal static void Hide() => visible = false;
+    internal static void ToggleVisible() { if (visible) Hide(); else Show(); }
+    internal static void Attach(Transform owner) { parent = owner; openedAt = Time.unscaledTime; }
+    internal static void Detach() { parent = null; rows = null; }
 
-    private static readonly Vector3 Offset = new Vector3(1.7f, -0.4f, -1f);
-    private static readonly Vector3 PanelScale = new Vector3(1.2f, 1.2f, 1f);
-
-    private static bool _visible;
-
-    private static TextMeshPro _text;
-    private static SpriteRenderer _back;
-    private static Sprite _backSprite;
-
-    private static string _textCache;
-    private static int _versionCache = int.MinValue;
-    private static int _langCache = -1;
-    private static bool _streamerCache;
-
-    private static Vector3 _backScale;
-    private static Vector3 _backPos;
-
-    internal static bool IsOpen => _visible && _text != null;
-
-    internal static void Show() => _visible = true;
-
-    internal static void Hide() => _visible = false;
-
-    internal static void ToggleVisible()
+    private static string Room()
     {
-        if (_visible || _text != null) _visible = !_visible;
+        string code = AmethystRecap.ResultRoomCode ?? string.Empty;
+        if (DataManager.Settings?.Gameplay?.StreamerMode != false) code = new string('*', code.Length);
+        return (AmethystRecap.ResultServer + "   " + code).Trim();
+    }
+
+    private static void Refresh()
+    {
+        string title = AmethystText.T("RecapInfo");
+        if (rows != null && version == AmethystRecap.Version && language == title) return;
+        rows = AmethystRecap.Rows();
+        version = AmethystRecap.Version;
+        language = title;
     }
 
     internal static bool CopyToClipboard()
     {
-        try
-        {
-            if (!AmethystRecap.HasData) return false;
-
-            string body = BuildBody(StreamerMode());
-            string plain = StripTags(body);
-            if (string.IsNullOrEmpty(plain)) return false;
-
-            GUIUtility.systemCopyBuffer = plain;
-            return true;
-        }
-        catch { return false; }
+        if (!AmethystRecap.HasData) return false;
+        Refresh();
+        var body = new StringBuilder(language).Append("  ").AppendLine(AmethystRecap.ResultFaction).AppendLine(Room());
+        if (!string.IsNullOrEmpty(AmethystRecap.ResultReason))
+            body.Append(AmethystText.T("RecapWinReason")).Append(": ").AppendLine(AmethystRecap.ResultReason);
+        foreach (var row in rows)
+            body.Append(row.Winner ? "\u2605 " : "").AppendLine(string.Join("\t", row.Cells));
+        GUIUtility.systemCopyBuffer = AmethystRecap.StripTags(body.ToString()).TrimEnd();
+        return true;
     }
 
-    private static string StripTags(string value)
+    private static void Text(Rect rect, string text, int size, Color color, bool bold = false, bool right = false)
     {
-        if (string.IsNullOrEmpty(value)) return string.Empty;
-
-        var sb = new StringBuilder(value.Length);
-        bool inTag = false;
-        for (int i = 0; i < value.Length; i++)
-        {
-            char c = value[i];
-            if (c == '<') { inTag = true; continue; }
-            if (c == '>')
-            {
-                if (inTag) { inTag = false; continue; }
-            }
-            if (!inTag) sb.Append(c);
-        }
-        return sb.ToString();
+        if (string.IsNullOrEmpty(text)) return;
+        label.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+        label.alignment = right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+        label.normal.textColor = color;
+        label.fontSize = size;
+        var content = new GUIContent(text);
+        float width = label.CalcSize(content).x;
+        if (width > rect.width) label.fontSize = Mathf.Max(12, Mathf.FloorToInt(size * rect.width / width));
+        GUI.Label(rect, content, label);
     }
 
-    internal static void Attach(Transform parent, TextMeshPro source)
+    internal static void DrawGui()
     {
-        Detach();
-
-        TextMeshPro text = null;
-        try
+        if (!IsOpen || Event.current?.type != EventType.Repaint || !parent.gameObject.activeInHierarchy || !AmethystRecap.CanUse || AmethystMenu.Opened) return;
+        Refresh();
+        if (rows.Count == 0) return;
+        if (label == null)
         {
-            if (parent == null || source == null) return;
-
-            text = UnityEngine.Object.Instantiate(source, parent);
-            text.name = "AmethystRecapText";
-            text.gameObject.layer = source.gameObject.layer;
-
-            var translator = text.GetComponent<TextTranslatorTMP>();
-            if (translator != null) UnityEngine.Object.Destroy(translator);
-            var aspect = text.GetComponent<AspectPosition>();
-            if (aspect != null) UnityEngine.Object.Destroy(aspect);
-
-            RectTransform rect = text.rectTransform;
-            if (rect != null)
-            {
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0f, 1f);
-                rect.sizeDelta = new Vector2(1f, 1f);
-            }
-
-            text.transform.localPosition = Offset;
-            text.transform.localRotation = Quaternion.identity;
-            text.transform.localScale = PanelScale;
-
-            text.fontSize = text.fontSizeMin = text.fontSizeMax = FontSize;
-            text.enableAutoSizing = false;
-            text.enableWordWrapping = false;
-            text.overflowMode = TextOverflowModes.Overflow;
-            text.alignment = TextAlignmentOptions.TopLeft;
-            text.richText = true;
-            text.fontStyle = FontStyles.Bold;
-            text.color = AmethystStyle.Current.Text;
-            text.SetOutlineColor(Color.black);
-            text.SetOutlineThickness(0.15f);
-            text.text = string.Empty;
-            text.gameObject.SetActive(false);
-
-            var backObject = new GameObject("AmethystRecapBack");
-            backObject.layer = text.gameObject.layer;
-            backObject.transform.SetParent(text.transform, false);
-            backObject.transform.localRotation = Quaternion.identity;
-            backObject.transform.localPosition = new Vector3(0f, 0f, 2f);
-            var back = backObject.AddComponent<SpriteRenderer>();
-            back.sprite = PanelSprite();
-            back.color = Color.white;
-            backObject.SetActive(false);
-
-            _text = text;
-            _back = back;
-            _textCache = null;
-            _versionCache = int.MinValue;
-            _langCache = -1;
-            _backScale = Vector3.zero;
-            _backPos = Vector3.zero;
+            label = new GUIStyle { richText = true, wordWrap = false, clipping = TextClipping.Clip };
+            AmethystFont.ApplyTo(label);
         }
-        catch
+        const float firstRow = 76f;
+        const float rowStep = 27f;
+        const float rowHeight = rowStep - 1f;
+        float height = firstRow + rows.Count * rowStep + 10f;
+        float scale = Mathf.Min(Screen.width * .88f / 1140, Screen.height * .60f / (firstRow + Mathf.Max(15, rows.Count) * rowStep + 10f));
+        if (scale <= 0) return;
+        float t = Mathf.Clamp01((Time.unscaledTime - openedAt) / .16f);
+        float ease = 1 - (1 - t) * (1 - t);
+        GUI.color = new Color(1, 1, 1, ease);
+        GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1140 * scale) / 2, (Screen.height - height * scale) / 2 + 10 * (1 - ease), 0), Quaternion.identity, new Vector3(scale, scale, 1));
+        var panel = new Rect(0, 0, 1140, height);
+        Color accent = Color.Lerp(AmethystStyle.Accent, Color.white, .35f);
+        Color team = AmethystRecap.ResultCrew ? new Color(.48f, .93f, .84f) : new Color(1, .51f, .58f);
+        AmethystStyle.FillRounded(new Rect(0, 7, 1140, height), new Color(0, 0, 0, .32f), 22);
+        AmethystStyle.FillRounded(panel, new Color(.052f, .055f, .099f, .98f), 22);
+        AmethystStyle.StrokeRounded(panel, new Color(accent.r, accent.g, accent.b, .32f), 22, 1);
+        AmethystStyle.FillRounded(new Rect(22, 14, 4, 22), accent, 2);
+        Text(new Rect(36, 8, 175, 34), language, 21, Color.white, true);
+        Text(new Rect(454, 9, 388, 32), AmethystRecap.ResultReason, 17, Muted);
+        Text(new Rect(852, 9, 266, 32), Room(), 18, accent, true, true);
+        if (!string.IsNullOrEmpty(AmethystRecap.ResultFaction))
         {
-            if (text != null && text.gameObject != null) UnityEngine.Object.Destroy(text.gameObject);
-
-            _text = null;
-            _back = null;
+            AmethystStyle.FillRounded(new Rect(218, 11, 222, 28), new Color(team.r, team.g, team.b, .12f), 12);
+            Text(new Rect(230, 11, 198, 28), AmethystRecap.ResultFaction, 17, team, true);
         }
-    }
-
-    internal static void Detach()
-    {
-        if (_text != null && _text.gameObject != null) UnityEngine.Object.Destroy(_text.gameObject);
-
-        _text = null;
-        _back = null;
-        _textCache = null;
-        _versionCache = int.MinValue;
-        _langCache = -1;
-    }
-
-    internal static void Refresh()
-    {
-        try
-        {
-            if (_text == null || _text.gameObject == null) return;
-
-            if (!_visible || !AmethystRecap.CanUse)
-            {
-                SetPanelActive(false);
-                return;
-            }
-
-            SetPanelActive(true);
-
-            bool streamer = StreamerMode();
-            int lang = LangKey();
-            int version = AmethystRecap.Version;
-            if (version != _versionCache || lang != _langCache || streamer != _streamerCache || _textCache == null)
-            {
-                _versionCache = version;
-                _langCache = lang;
-                _streamerCache = streamer;
-
-                string body = BuildBody(streamer);
-                if (!string.Equals(body, _textCache, StringComparison.Ordinal))
-                {
-                    _textCache = body;
-                    _text.text = body;
-                    _text.ForceMeshUpdate();
-                }
-            }
-
-            LayoutBack();
-        }
-        catch { SetPanelActive(false); }
-    }
-
-    private static void SetPanelActive(bool active)
-    {
-        try
-        {
-            if (_text != null && _text.gameObject != null && _text.gameObject.activeSelf != active)
-                _text.gameObject.SetActive(active);
-        }
-        catch { }
-    }
-
-    private static void LayoutBack()
-    {
-        if (_back == null || _back.gameObject == null || _text == null || _text.gameObject == null) return;
-
-        Sprite sprite = _back.sprite;
-        if (sprite == null) return;
-
-        Bounds bounds = _text.textBounds;
-        Vector3 size = bounds.size;
-        if (size.x <= 0f || size.y <= 0f) return;
-
-        Vector3 spriteSize = sprite.bounds.size;
-        if (spriteSize.x <= 0f || spriteSize.y <= 0f) return;
-
-        Vector3 scale = new Vector3((size.x + PadX) / spriteSize.x, (size.y + PadY) / spriteSize.y, 1f);
-        if (scale != _backScale)
-        {
-            _backScale = scale;
-            _back.transform.localScale = scale;
-        }
-
-        Vector3 pos = new Vector3(bounds.center.x, bounds.center.y, 2f);
-        if (pos != _backPos)
-        {
-            _backPos = pos;
-            _back.transform.localPosition = pos;
-        }
-
-        if (!_back.gameObject.activeSelf) _back.gameObject.SetActive(true);
-    }
-
-    private static string BuildBody(bool streamer)
-    {
-        var sb = new StringBuilder(640);
-        AmethystPalette palette = AmethystStyle.Current;
-        string accent = Hex(palette.Accent);
-        string muted = Hex(palette.Muted);
-
-        sb.Append("<color=").Append(accent).Append('>').Append(AmethystText.T("RecapInfo")).Append("</color>");
-
-        string faction = AmethystRecap.ResultFaction;
-        if (!string.IsNullOrEmpty(faction))
-        {
-            sb.Append("  <color=")
-                .Append(AmethystRecap.ResultCrew ? "#8CFFFF" : "#FF1919")
-                .Append('>')
-                .Append(faction)
-                .Append("</color>");
-        }
-
-        string server = AmethystRecap.ResultServer;
-        string code = AmethystRecap.ResultRoomCode;
-        if (streamer && !string.IsNullOrEmpty(code)) code = new string('*', code.Length);
-
-        if (!string.IsNullOrEmpty(server) || !string.IsNullOrEmpty(code))
-        {
-            sb.Append('\n');
-            if (!string.IsNullOrEmpty(server))
-                sb.Append("<color=").Append(muted).Append('>').Append(server).Append("</color>");
-            if (!string.IsNullOrEmpty(server) && !string.IsNullOrEmpty(code)) sb.Append("  ");
-            if (!string.IsNullOrEmpty(code))
-                sb.Append("<color=").Append(accent).Append('>').Append(code).Append("</color>");
-        }
-
-        string reason = AmethystRecap.ResultReason;
-        if (!string.IsNullOrEmpty(reason))
-        {
-            sb.Append('\n')
-                .Append("<color=").Append(muted).Append('>')
-                .Append(AmethystText.T("RecapWinReason"))
-                .Append("</color> ")
-                .Append(reason);
-        }
-
-        sb.Append('\n');
-
-        List<string> rows = AmethystRecap.Rows();
-        if (rows.Count == 0)
-        {
-            sb.Append("<color=").Append(muted).Append('>').Append(AmethystText.T("RecapNoData")).Append("</color>");
-            return sb.ToString();
-        }
-
+        AmethystStyle.Fill(new Rect(24, 47, 1092, 1), new Color(1, 1, 1, .12f));
+        for (int c = 0; c < Columns.Length - 1; c++)
+            Text(new Rect(Columns[c], 48, Columns[c+1] - Columns[c] - 10, 27), AmethystText.T("RecapColumn" + c), 15, Muted, true);
         for (int i = 0; i < rows.Count; i++)
         {
-            if (i > 0) sb.Append('\n');
-            sb.Append(rows[i]);
-        }
-
-        return sb.ToString();
-    }
-
-    private static bool StreamerMode()
-    {
-        try
-        {
-            return DataManager.Settings != null
-                && DataManager.Settings.Gameplay != null
-                && DataManager.Settings.Gameplay.StreamerMode;
-        }
-        catch { return false; }
-    }
-
-    private static int LangKey()
-    {
-        try
-        {
-            if (AmethystText.IsChinese) return 2;
-            if (AmethystText.IsRussian) return 1;
-            return 0;
-        }
-        catch { return 0; }
-    }
-
-    private static string Hex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);
-
-    private static Sprite PanelSprite()
-    {
-        if (_backSprite != null) return _backSprite;
-
-        AmethystPalette palette = AmethystStyle.Current;
-        Color top = palette.Window;
-        Color bottom = palette.Panel;
-        Color edge = palette.Accent;
-
-        var texture = new Texture2D(PanelTextureSize, PanelTextureSize, TextureFormat.RGBA32, false)
-        {
-            hideFlags = HideFlags.HideAndDontSave,
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear
-        };
-
-        var pixels = new Color32[PanelTextureSize * PanelTextureSize];
-        for (int y = 0; y < PanelTextureSize; y++)
-        {
-            Color row = Color.Lerp(bottom, top, (float)y / (PanelTextureSize - 1));
-            for (int x = 0; x < PanelTextureSize; x++)
+            var row = rows[i];
+            float y = firstRow + i * rowStep;
+            Color fill = row.Winner ? new Color(.97f, .76f, .36f, .085f) : new Color(1, 1, 1, i % 2 == 0 ? .052f : .022f);
+            AmethystStyle.FillRounded(new Rect(16, y, 1108, rowHeight), fill, 5);
+            if (row.Winner) Text(new Rect(21, y, 20, rowHeight), "\u2605", 17, new Color(1, .81f, .42f));
+            var chip = new Rect(44, y + (rowHeight - 12) / 2, 12, 12);
+            AmethystStyle.FillRounded(chip, AmethystColors.ColorOf(row.ColorId), 6);
+            AmethystStyle.StrokeRounded(chip, new Color(1, 1, 1, .48f), 6, 1);
+            for (int c = 0; c < row.Cells.Length; c++)
             {
-                float sx = x + 0.5f;
-                float sy = y + 0.5f;
-                float dx = sx < PanelRadius ? PanelRadius - sx : (sx > PanelTextureSize - PanelRadius ? sx - (PanelTextureSize - PanelRadius) : 0f);
-                float dy = sy < PanelRadius ? PanelRadius - sy : (sy > PanelTextureSize - PanelRadius ? sy - (PanelTextureSize - PanelRadius) : 0f);
-                float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                float alpha = Mathf.Clamp01(PanelRadius - dist + 0.5f);
-                if (alpha <= 0f)
-                {
-                    pixels[y * PanelTextureSize + x] = new Color32(0, 0, 0, 0);
-                    continue;
-                }
-
-                float inner = Mathf.Clamp01((PanelRadius - dist) / 2.5f);
-                Color color = Color.Lerp(row, edge, 1f - inner);
-                color.a = alpha * 0.97f;
-                pixels[y * PanelTextureSize + x] = color;
+                float x = c == 0 ? 66 : Columns[c];
+                Text(new Rect(x, y, Columns[c+1] - x - 10, rowHeight), row.Cells[c], 17, Color.white, c == 0);
             }
         }
-
-        texture.SetPixels32(pixels);
-        texture.Apply();
-
-        _backSprite = Sprite.Create(texture, new Rect(0f, 0f, PanelTextureSize, PanelTextureSize), new Vector2(0.5f, 0.5f), 100f);
-        return _backSprite;
     }
 }

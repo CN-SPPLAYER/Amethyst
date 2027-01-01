@@ -36,12 +36,97 @@ public static class AmethystZoomApi
 
     public static bool Available => Evaluate() != ZoomContext.None;
 
+    private static bool PointerOverScroller()
+    {
+        try
+        {
+            var scrollers = UnityEngine.Object.FindObjectsOfType<Scroller>();
+            if (scrollers == null || scrollers.Count == 0) return false;
+
+            Camera ui = UiCamera();
+            for (int i = 0; i < scrollers.Count; i++)
+            {
+                Scroller scroller = scrollers[i];
+                if (scroller == null || !scroller.isActiveAndEnabled) continue;
+                if (!scroller.allowY && !scroller.allowX) continue;
+                if (scroller.Inner == null) continue;
+
+                Collider2D hitbox = scroller.Hitbox;
+                bool over = scroller.mouseOver;
+                if (!over && hitbox != null && ui != null)
+                {
+                    Vector3 mouse = Input.mousePosition;
+                    Vector3 world = ui.ScreenToWorldPoint(new Vector3(mouse.x, mouse.y, 0f));
+                    over = hitbox.OverlapPoint(new Vector2(world.x, world.y));
+                }
+
+                if (over) return true;
+                if (!scroller.MouseMustBeOverToScroll && hitbox == null) return true;
+            }
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        return false;
+    }
+
+    private static int _wheelCheckFrame = -1;
+    private static bool _wheelBlocked;
+
+    private static float WheelDelta()
+    {
+        try { return Input.mouseScrollDelta.y; }
+        catch (Exception) { return 0f; }
+    }
+
+    private static bool WheelBlockedByScene()
+    {
+        int frame = Time.frameCount;
+        if (_wheelCheckFrame != frame)
+        {
+            _wheelBlocked = InventoryTabOpen() || PointerOverScroller();
+            _wheelCheckFrame = frame;
+        }
+        return _wheelBlocked;
+    }
+
+    private static bool InventoryTabOpen()
+    {
+        try
+        {
+            var tabs = UnityEngine.Object.FindObjectsOfType<InventoryTab>();
+            if (tabs == null) return false;
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                InventoryTab tab = tabs[i];
+                if (tab != null && tab.isActiveAndEnabled) return true;
+            }
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        return false;
+    }
+
     private static bool UiOwnsWheel()
     {
         if (AmethystMenu.Opened) return true;
         if (AmethystMenu.Rebinding) return true;
         if (AmethystRecapWindow.IsOpen) return true;
         if (AmethystInputGuard.TextInputActive()) return true;
+
+        try
+        {
+            PlayerCustomizationMenu menu = PlayerCustomizationMenu.Instance;
+            if (menu != null && menu.isActiveAndEnabled) return true;
+        }
+        catch (Exception)
+        {
+        }
 
         try
         {
@@ -70,23 +155,22 @@ public static class AmethystZoomApi
         {
         }
 
-        return false;
+        return WheelDelta() != 0f && WheelBlockedByScene();
     }
 
     private static ZoomContext Evaluate()
     {
-        if (UiOwnsWheel()) return ZoomContext.None;
-
+        ZoomContext context = ZoomContext.None;
         if (LobbyBehaviour.Instance != null && AmethystApi.InLobby && AmethystConfig.LobbyZoom.Value)
-            return ZoomContext.Lobby;
+            context = ZoomContext.Lobby;
+        else if (AmethystApi.InFreePlay && AmethystConfig.LobbyZoom.Value)
+            context = ZoomContext.FreePlay;
+        else if (AmethystApi.InGame && AmethystConfig.DeadZoom.Value && AmethystApi.LocalIsFreeSoul)
+            context = ZoomContext.Dead;
 
-        if (AmethystApi.InFreePlay && AmethystConfig.LobbyZoom.Value)
-            return ZoomContext.FreePlay;
-
-        if (AmethystApi.InGame && AmethystConfig.DeadZoom.Value && AmethystApi.LocalIsFreeSoul)
-            return ZoomContext.Dead;
-
-        return ZoomContext.None;
+        if (context == ZoomContext.None) return ZoomContext.None;
+        if (UiOwnsWheel()) return ZoomContext.None;
+        return context;
     }
 
     private static Camera UiCamera()
@@ -350,8 +434,7 @@ public static class AmethystZoomApi
             _active = true;
         }
 
-        float scroll = 0f;
-        try { scroll = Input.mouseScrollDelta.y; } catch (Exception) { scroll = 0f; }
+        float scroll = WheelDelta();
 
         if (scroll > 0f) Step(1f / StepFactor);
         else if (scroll < 0f) Step(StepFactor);

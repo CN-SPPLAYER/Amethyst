@@ -13,27 +13,40 @@ internal static class AmethystMeetingTaskPanel
 
     private static TaskPanelBehaviour _zAdjustedTo;
 
+    private static float _originalZ;
+
+    internal static void Restore()
+    {
+        TaskPanelBehaviour panel = _zAdjustedTo;
+        if (panel != null)
+        {
+            Vector3 position = panel.openPosition;
+            position.z = _originalZ;
+            panel.openPosition = position;
+        }
+        _zAdjustedTo = null;
+    }
+
     internal static void Apply(HudManager hud)
     {
-        if (!Enabled || hud == null) return;
-
         try
         {
-            if (MeetingHud.Instance == null) { _zAdjustedTo = null; return; }
-
-            TaskPanelBehaviour panel = hud.TaskPanel;
-            if (panel == null) return;
-
-            if (!ReferenceEquals(_zAdjustedTo, panel))
+            TaskPanelBehaviour panel = Enabled && hud != null && MeetingHud.Instance != null
+                ? hud.TaskPanel : null;
+            if (panel == null)
             {
+                if (!ReferenceEquals(_zAdjustedTo, null)) Restore();
+                return;
+            }
+
+            if (_zAdjustedTo != panel)
+            {
+                Restore();
+                Vector3 position = panel.openPosition;
+                _originalZ = position.z;
+                position.z = OverlayZ;
+                panel.openPosition = position;
                 _zAdjustedTo = panel;
-                try
-                {
-                    Vector3 openPos = panel.openPosition;
-                    openPos.z = OverlayZ;
-                    panel.openPosition = openPos;
-                }
-                catch { }
             }
 
             if (panel.gameObject != null && !panel.gameObject.activeSelf)

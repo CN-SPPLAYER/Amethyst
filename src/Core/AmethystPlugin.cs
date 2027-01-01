@@ -72,6 +72,7 @@ public sealed class AmethystPlugin : BasePlugin
         RegisterInIl2Cpp<AmethystJoinDetector>();
         RegisterInIl2Cpp<AmethystJoinLogger>();
         RegisterInIl2Cpp<AmethystGuiHost>();
+        RegisterInIl2Cpp<AmethystMenuButton>();
         RegisterInIl2Cpp<Patches.AmethystAccessGuard>();
         RegisterInIl2Cpp<AmethystUpdaterHost>();
         RegisterInIl2Cpp<Api.Dispatcher>();
@@ -104,6 +105,7 @@ public sealed class AmethystPlugin : BasePlugin
         AddComponent<AmethystJoinDetector>();
         AddComponent<AmethystJoinLogger>();
         AddComponent<AmethystMenu>();
+        AddComponent<AmethystMenuButton>();
         AddComponent<AmethystGuiHost>();
         
         AddComponent<Patches.AmethystAccessGuard>();

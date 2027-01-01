@@ -9,7 +9,8 @@ internal static class AmethystAbilityButtonScale
     private const float MaxScale = 1.5f;
     private const float DefaultScale = 0.85f;
 
-    private const float RescanInterval = 0.5f;
+    private const float RescanInterval = 3f;
+    private static int _rootChildren = -1;
 
     private static HudManager _hud;
     private static Transform _buttonsRoot;
@@ -45,19 +46,33 @@ internal static class AmethystAbilityButtonScale
     internal static void Tick()
     {
         HudManager hud = HudManager.Instance;
-        if (hud == null) return;
+        if (hud == null)
+        {
+            if (!ReferenceEquals(_hud, null))
+            {
+                Reset();
+                _hud = null;
+            }
+            return;
+        }
 
         if (_hud != hud)
         {
-            _hud = hud;
             Reset();
+            _hud = hud;
             _nextScan = 0f;
         }
 
         float now = Time.unscaledTime;
-        if (now >= _nextScan)
+        int children = _buttonsRoot == null ? -1 : _buttonsRoot.childCount;
+        if (now >= _nextScan || children != _rootChildren || HasDestroyedButton())
         {
             _nextScan = now + RescanInterval;
+            Prune(ButtonTs, ButtonOrigScale, ButtonIds);
+            Prune(Aspects, AspectOrigEdge, AspectIds);
+            Prune(Grids, GridOrigCell, GridIds);
+            _buttonsRoot = hud.transform.Find("Buttons");
+            _rootChildren = _buttonsRoot == null ? -1 : _buttonsRoot.childCount;
             Scan(hud);
         }
 
@@ -66,6 +81,31 @@ internal static class AmethystAbilityButtonScale
 
         _applied = want;
         Apply(want);
+    }
+
+    private static bool HasDestroyedButton()
+    {
+        for (int i = 0; i < ButtonTs.Count; i++)
+        {
+            if (ButtonTs[i] == null) return true;
+        }
+        return false;
+    }
+
+    private static void Prune<T, TValue>(List<T> components, List<TValue> originals, HashSet<int> ids) where T : UnityEngine.Object
+    {
+        ids.Clear();
+        for (int i = components.Count - 1; i >= 0; i--)
+        {
+            T component = components[i];
+            if (component != null)
+            {
+                ids.Add(component.GetInstanceID());
+                continue;
+            }
+            components.RemoveAt(i);
+            originals.RemoveAt(i);
+        }
     }
 
     private static void Reset()

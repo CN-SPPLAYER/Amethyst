@@ -79,7 +79,6 @@ internal static class AmethystRecapEndGamePatch
             AmethystRecap.CaptureResult();
             AmethystRecap.Freeze();
             AmethystRecap.EndScreen = __instance;
-            if (AmethystRecap.HasData) AmethystRecapWindow.Show();
         }
         catch { }
     }

@@ -9,7 +9,7 @@ public sealed class AmethystMenuButton : MonoBehaviour
 
 	private const float H = 44f;
 
-	private float _pressAt = -1f;
+	private static float _hover;
 
 	private static float _x = -1f;
 
@@ -31,6 +31,9 @@ public sealed class AmethystMenuButton : MonoBehaviour
 
 	private static MainMenuManager _menuMgr;
 
+	private static GUIStyle _label;
+
+	[HideFromIl2Cpp]
 	internal static bool AtMainMenu()
 	{
 		float unscaledTime = Time.unscaledTime;
@@ -66,6 +69,7 @@ public sealed class AmethystMenuButton : MonoBehaviour
 		return _atMenu;
 	}
 
+	[HideFromIl2Cpp]
 	private static void EnsurePos()
 	{
 		if (!_loaded)
@@ -76,16 +80,18 @@ public sealed class AmethystMenuButton : MonoBehaviour
 		}
 	}
 
+	[HideFromIl2Cpp]
 	private static Rect Box()
 	{
 		EnsurePos();
 		if (_x >= 0f && _y >= 0f)
 		{
-			return new Rect(_x, _y, 140f, 44f);
+			return new Rect(_x, _y, W, H);
 		}
-		return new Rect(22f, ((Object)(object)DestroyableSingleton<HudManager>.Instance == (Object)null) ? 112f : 70f, 140f, 44f);
+		return new Rect(22f, ((Object)(object)DestroyableSingleton<HudManager>.Instance == (Object)null) ? 112f : 70f, W, H);
 	}
 
+	[HideFromIl2Cpp]
 	private static bool Visible()
 	{
 		if (AmethystMenu.Rebinding)
@@ -103,6 +109,7 @@ public sealed class AmethystMenuButton : MonoBehaviour
 		return true;
 	}
 
+	[HideFromIl2Cpp]
 	private static bool ReadPointer(out Vector2 gui, out bool down, out bool held, out bool up)
 	{
 		down = (held = (up = false));
@@ -141,6 +148,7 @@ public sealed class AmethystMenuButton : MonoBehaviour
 		}
 	}
 
+	[HideFromIl2Cpp]
 	public void UpdateInner()
 	{
 		if (!Visible())
@@ -175,7 +183,6 @@ public sealed class AmethystMenuButton : MonoBehaviour
 				if (!_dragging && val.Contains(gui))
 				{
 					AmethystMenu.ToggleRequest = true;
-					_pressAt = Time.unscaledTime;
 				}
 				else if (_dragging)
 				{
@@ -202,9 +209,46 @@ public sealed class AmethystMenuButton : MonoBehaviour
 			}
 			if (_dragging)
 			{
-				_x = Mathf.Clamp(gui.x - _grab.x, 2f, (float)Screen.width - 140f - 2f);
-				_y = Mathf.Clamp(gui.y - _grab.y, 2f, (float)Screen.height - 44f - 2f);
+				_x = Mathf.Clamp(gui.x - _grab.x, 2f, (float)Screen.width - W - 2f);
+				_y = Mathf.Clamp(gui.y - _grab.y, 2f, (float)Screen.height - H - 2f);
 			}
 		}
 	}
+
+	[HideFromIl2Cpp]
+	internal static void DrawGui()
+	{
+		if (!Visible() || AmethystMenu.Opened)
+		{
+			return;
+		}
+		Rect rect = Box();
+		Event current = Event.current;
+		bool hover = current != null && rect.Contains(current.mousePosition);
+		if (current != null && (current.type == EventType.MouseDown || current.type == EventType.MouseUp || current.type == EventType.MouseDrag) && rect.Contains(current.mousePosition))
+		{
+			current.Use();
+		}
+		if (current == null || current.type != EventType.Repaint) return;
+        _hover = Mathf.MoveTowards(_hover, hover ? 1f : 0f, Time.unscaledDeltaTime * 9f);
+        Color accent = Color.Lerp(AmethystStyle.Accent, Color.white, .24f);
+        AmethystStyle.FillRounded(new Rect(rect.x, rect.y + 3, W, H), new Color(0, 0, 0, .28f), 20);
+        AmethystStyle.FillRounded(rect, Color.Lerp(new Color(.058f, .055f, .105f, .96f), accent, _hover * .19f), 20);
+        AmethystStyle.StrokeRounded(rect, new Color(accent.r, accent.g, accent.b, .32f + .48f * _hover), 20, 1);
+        float center = rect.y + H / 2;
+        float size = 10 + 2 * _hover;
+        for (int i = -10; i <= 10; i++)
+        {
+            float half = size * (1 - Mathf.Abs(i) / 11f);
+            AmethystStyle.Fill(new Rect(rect.x + 22 - half, center + i, half, 1), Color.Lerp(Color.white, accent, (i + 10) / 20f));
+            AmethystStyle.Fill(new Rect(rect.x + 22, center + i, half, 1), Color.Lerp(accent, AmethystStyle.Accent, (i + 10) / 20f));
+        }
+        if (_label == null)
+        {
+            _label = new GUIStyle { alignment = TextAnchor.MiddleLeft, fontSize = 16, fontStyle = FontStyle.Bold };
+            _label.normal.textColor = Color.white;
+            AmethystFont.ApplyTo(_label);
+        }
+        GUI.Label(new Rect(rect.x + 39, rect.y, W - 48, H), "Amethyst", _label);
+    }
 }

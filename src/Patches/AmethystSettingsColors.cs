@@ -1,5 +1,4 @@
 using System;
-using System.Text.RegularExpressions;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using TMPro;
@@ -80,57 +79,6 @@ internal static class AmethystSettingsColors
             color.a = 1f;
             return color;
         }
-    }
-
-    private static readonly Regex ColorTag =
-        new Regex("<color=#[0-9A-Fa-f]{6,8}>|</color>");
-
-    private static string GameWord(StringNames name)
-    {
-        try
-        {
-            TranslationController controller = TranslationController.Instance;
-            if (controller == null) return null;
-
-            string word = controller.GetString(name);
-            if (string.IsNullOrEmpty(word)) return null;
-
-            word = word.Trim();
-            return word.Length > 1 ? word : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private static void ColorWord(TextMeshPro text, string word, Color color)
-    {
-        if (text == null || string.IsNullOrEmpty(word)) return;
-
-        string body = ColorTag.Replace(text.text, string.Empty);
-        if (string.IsNullOrEmpty(body)) return;
-        if (body.IndexOf(word, StringComparison.Ordinal) < 0) return;
-
-        string tag = "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">";
-        string built = body.Replace(word, tag + word + "</color>");
-
-        if (!string.Equals(text.text, built, StringComparison.Ordinal)) text.text = built;
-        SetWhite(text);
-    }
-
-    private static void ColorRoleName(TextMeshPro text, Color color)
-    {
-        if (text == null) return;
-
-        string body = ColorTag.Replace(text.text, string.Empty);
-        if (string.IsNullOrEmpty(body)) return;
-
-        string tag = "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">";
-        string built = tag + body + "</color>";
-
-        if (!string.Equals(text.text, built, StringComparison.Ordinal)) text.text = built;
-        SetWhite(text);
     }
 
     private static Color Hue(int index)
@@ -379,16 +327,14 @@ internal static class AmethystSettingsColors
 
                 hue = Hue(headerIndex);
                 headerIndex++;
-                ApplyHeader(header, hue);
-
-                CategoryHeaderRoleVariant roleHeader = child.GetComponent<CategoryHeaderRoleVariant>();
-                if (roleHeader != null) Tint(roleHeader.icon, Full(hue));
+                if (child.GetComponent<CategoryHeaderRoleVariant>() == null) ApplyHeader(header, hue);
                 continue;
             }
 
             ViewSettingsInfoPanel panel = child.GetComponent<ViewSettingsInfoPanel>();
             if (panel != null)
             {
+                if (child.GetComponent<ViewSettingsInfoPanelRoleVariant>() != null) continue;
                 colored++;
                 if (panel.disabledBackground != null && panel.disabledBackground.gameObject.activeSelf) continue;
                 if (panel.labelBackground != null && IsDisabledGray(panel.labelBackground.color)) continue;
@@ -401,8 +347,6 @@ internal static class AmethystSettingsColors
 
                 TintNamedSurface(child, "Value/Sprite", Readable(hue));
 
-                ViewSettingsInfoPanelRoleVariant rolePanel = child.GetComponent<ViewSettingsInfoPanelRoleVariant>();
-                if (rolePanel != null) TintSurface(rolePanel.chanceBackground, Readable(hue));
                 continue;
             }
 
@@ -523,24 +467,6 @@ internal static class AmethystSettingsColors
             }
 
             ColorRoleRowTree(child, skip);
-        }
-    }
-
-    [HarmonyPatch(typeof(ViewSettingsInfoPanel), nameof(ViewSettingsInfoPanel.SetInfo))]
-    [HarmonyPostfix]
-    private static void InfoPanel_TextPostfix(ViewSettingsInfoPanel __instance)
-    {
-        if (__instance == null) return;
-        if (__instance.titleText == null) return;
-
-        try
-        {
-            ColorWord(__instance.titleText, GameWord(StringNames.Impostor), AmethystRoleColors.ImpostorColor);
-            ColorWord(__instance.titleText, GameWord(StringNames.Crewmate), AmethystRoleColors.CrewmateColor);
-        }
-        catch (Exception)
-        {
-            return;
         }
     }
 
@@ -757,53 +683,6 @@ internal static class AmethystSettingsColors
         return null;
     }
 
-    private static void ColorLobbyRoleRows(Transform parent)
-    {
-        if (parent == null) return;
-
-        int count = parent.childCount;
-        for (int i = 0; i < count; i++)
-        {
-            Transform child = parent.GetChild(i);
-            if (child == null) continue;
-
-            ViewSettingsInfoPanelRoleVariant rolePanel = child.GetComponent<ViewSettingsInfoPanelRoleVariant>();
-            if (rolePanel != null)
-            {
-                Sprite icon = rolePanel.iconSprite != null ? rolePanel.iconSprite.sprite : null;
-                RoleBehaviour role = FindRoleByIcon(icon);
-
-                if (role != null)
-                {
-                    Color roleColor = Full(AmethystRoleColors.ColorOf(role.Role));
-
-                    TintSurface(rolePanel.labelBackground, Shade(roleColor, RoleRowShade));
-                    TintNamedSurface(child, "Value/Sprite", Readable(roleColor));
-
-                    SetWhite(rolePanel.titleText);
-                    SetWhite(rolePanel.settingText);
-                    SetWhite(rolePanel.chanceText);
-                    SetWhite(rolePanel.chanceTitle);
-                }
-
-                continue;
-            }
-
-            if (child.GetComponent<CategoryHeaderMasked>() != null) continue;
-            if (child.GetComponent<ViewSettingsInfoPanel>() != null) continue;
-
-            ColorLobbyRoleRows(child);
-        }
-    }
-
-    [HarmonyPatch(typeof(ViewSettingsInfoPanelRoleVariant), nameof(ViewSettingsInfoPanelRoleVariant.SetInfo))]
-    [HarmonyPostfix]
-    private static void RoleInfoPanel_TextPostfix(ViewSettingsInfoPanelRoleVariant __instance)
-    {
-        if (__instance == null) return;
-        SetWhite(__instance.titleText);
-    }
-
     [HarmonyPatch(typeof(LobbyViewSettingsPane), nameof(LobbyViewSettingsPane.Update))]
     [HarmonyPostfix]
     private static void LobbyView_Update_Postfix(LobbyViewSettingsPane __instance)
@@ -812,11 +691,7 @@ internal static class AmethystSettingsColors
 
         try
         {
-            if (__instance.currentTab == StringNames.RolesCategory)
-            {
-                ColorLobbyRoleRows(__instance.settingsContainer);
-                return;
-            }
+            if (__instance.currentTab == StringNames.RolesCategory) return;
 
             Color hue = Hue(0);
             int headerIndex = 0;

@@ -25,22 +25,20 @@ namespace Amethyst.Patches;
 [HarmonyPatch(typeof(AmongUsClient), "CoStartGame")]
 internal static class AmethystBetterLoadingPatch
 {
-    
+
     private const float MaxLoadingSeconds = 30f;
 
     private const float SmoothRate = 75f;
 
-    private const float ClientMapRampSeconds = 8.5f;
-
+    private static int _generation;
     private static bool _running;
     private static bool _allowLoadingBarUpdate;
     private static bool _hidden;
     private static float _loadingStartedAt;
-    private static float _shownPercent; 
-    private static float _gamePercent = -1f; 
-    private static float _mapWaitStart = -1f; 
-    private static GameObject _loadingBar; 
-    internal static bool Active => _running;
+    private static float _shownPercent;
+    private static float _gamePercent = -1f;
+    private static GameObject _loadingBar;
+    internal static bool Active => _running && !_hidden;
     internal static bool AllowLoadingBarUpdate => _allowLoadingBarUpdate;
 
     internal static void NoteGamePercent(float percent)
@@ -49,14 +47,16 @@ internal static class AmethystBetterLoadingPatch
         {
             if (float.IsNaN(percent) || percent < 0f) return;
             if (percent > 100f) percent = 100f;
-            if (percent > _gamePercent) _gamePercent = percent;   
+            if (percent > _gamePercent) _gamePercent = percent;
         }
         catch { }
     }
 
-    internal static void HideBar()
+    private static void HideBar(bool fadeOut = false)
     {
         _hidden = true;
+        if (fadeOut) AmethystLoadingScreen.FadeOut();
+        else AmethystLoadingScreen.Close();
         try { if (_loadingBar != null) _loadingBar.SetActive(false); } catch { }
     }
 
@@ -64,17 +64,19 @@ internal static class AmethystBetterLoadingPatch
     private static void Postfix(AmongUsClient __instance)
     {
         if (__instance == null) return;
-        
-        if (_running)
-        {
-            _running = false;
-            _hidden = false;
-            _loadingBar = null;
-        }
+
+        HideBar();
+        _running = false;
+        _loadingBar = null;
         _gamePercent = -1f;
-        _mapWaitStart = -1f;
-        try { __instance.StartCoroutine(CoLoading().WrapToIl2Cpp()); }
-        catch { }
+        int generation = ++_generation;
+        try { __instance.StartCoroutine(CoLoading(generation).WrapToIl2Cpp()); }
+        catch (Exception error)
+        {
+            HideBar();
+            _running = false;
+            AmethystPlugin.Logger?.LogWarning(error.Message);
+        }
     }
 
     [HarmonyPatch(typeof(AmongUsClient), "ExitGame")]
@@ -84,37 +86,21 @@ internal static class AmethystBetterLoadingPatch
         private static void Postfix() => HideBar();
     }
 
-    private static IEnumerator CoLoading()
+    private static IEnumerator CoLoading(int generation)
     {
-        if (_running) yield break;
+        if (_running || generation != _generation) yield break;
         _running = true;
         _hidden = false;
         _loadingStartedAt = Time.realtimeSinceStartup;
         _shownPercent = 0f;
 
+        bool completed = false;
         try
         {
-            if (LoadingBarManager.Instance == null || LoadingBarManager.Instance.loadingBar == null) yield break;
-
-            int quickCheckFrames = 10;
-            for (int i = 0; i < quickCheckFrames; i++)
+            AmethystLoadingScreen.Open();
+            while (generation == _generation && !_hidden && IntroCutscene.Instance == null)
             {
-                if (_hidden || IsGameGone() || IntroCutscene.Instance != null) yield break;
-                yield return null;
-            }
-
-            _loadingBar = LoadingBarManager.Instance.loadingBar.gameObject;
-            _loadingBar.SetActive(true);
-
-            bool completed = false;
-            while (true)
-            {
-                if (_hidden || IntroCutscene.Instance != null) break; 
-                if (AmongUsClient.Instance == null || LoadingBarManager.Instance == null || LoadingBarManager.Instance.loadingBar == null)
-                    yield break;
-
                 if (IsGameGone()) yield break;
-
                 if (IsLoadingFinished())
                 {
                     completed = true;
@@ -129,35 +115,34 @@ internal static class AmethystBetterLoadingPatch
                 yield return null;
             }
 
-            if (completed && !_hidden && IntroCutscene.Instance == null)
+            if (generation == _generation && completed && !_hidden && IntroCutscene.Instance == null)
             {
-                
+
                 string done = AmethystText.T("LoadingComplete");
                 float t0 = Time.realtimeSinceStartup;
                 while (_shownPercent < 100f && Time.realtimeSinceStartup - t0 < 0.5f)
                 {
-                    if (_hidden || IntroCutscene.Instance != null) break;
-                    AdvanceProgress(100f, 180f); 
+                    if (generation != _generation || _hidden || IntroCutscene.Instance != null) break;
+                    AdvanceProgress(100f, 180f);
                     SetLoadingPercent(_shownPercent, done);
                     yield return null;
                 }
-                if (!_hidden && IntroCutscene.Instance == null)
+                if (generation == _generation && !_hidden && IntroCutscene.Instance == null)
                 {
                     _shownPercent = 100f;
                     SetLoadingPercent(100f, done);
-                    yield return new WaitForSeconds(0.2f);
+                    yield return null;
                 }
             }
         }
         finally
         {
-            
-            try { if (_loadingBar != null) _loadingBar.SetActive(false); } catch { }
-            _running = false;
-            _hidden = false;
-            _loadingBar = null;
-            _gamePercent = -1f;
-            _mapWaitStart = -1f;
+            if (generation == _generation)
+            {
+                HideBar(!_hidden && (completed || IntroCutscene.Instance != null) && !IsGameGone());
+                _running = false;
+                _loadingBar = null;
+            }
         }
     }
 
@@ -166,7 +151,7 @@ internal static class AmethystBetterLoadingPatch
         float dt = Time.unscaledDeltaTime;
         if (dt <= 0f || dt > 0.25f) dt = 0.016f;
         float next = Mathf.MoveTowards(_shownPercent, target, rate * dt);
-        if (next < _shownPercent) next = _shownPercent; 
+        if (next < _shownPercent) next = _shownPercent;
         _shownPercent = next;
     }
 
@@ -187,19 +172,6 @@ internal static class AmethystBetterLoadingPatch
             return;
         }
 
-        bool clientMapWait = ShipStatus.Instance == null
-            && !client.ShipLoadingAsyncHandle.IsValid()
-            && !client.AmHost;
-
-        if (clientMapWait)
-        {
-            if (_mapWaitStart < 0f) _mapWaitStart = Time.realtimeSinceStartup;
-        }
-        else
-        {
-            _mapWaitStart = -1f;   
-        }
-
         if (ShipStatus.Instance == null || client.ShipLoadingAsyncHandle.IsValid())
         {
             bool asyncLoading = client.ShipLoadingAsyncHandle.IsValid();
@@ -214,13 +186,8 @@ internal static class AmethystBetterLoadingPatch
             }
             else if (!client.AmHost)
             {
-                
-                float elapsed = _mapWaitStart >= 0f ? Time.realtimeSinceStartup - _mapWaitStart : 0f;
-                float estimate = 30f + 38f * Mathf.Clamp01(elapsed / ClientMapRampSeconds);
-                float fromGame = _gamePercent >= 0f ? 30f + 38f * Mathf.Clamp01(_gamePercent / 100f) : 0f;
-                percent = Mathf.Max(estimate, fromGame);
-                
-                text = AmethystText.T("LoadingShipPercent", Mathf.RoundToInt((percent - 30f) / 40f * 100f));
+                percent = 30f + 40f * Mathf.Clamp01(_gamePercent / 100f);
+                text = AmethystText.T("WaitingForOtherPlayers_2");
             }
             else
             {
@@ -243,7 +210,7 @@ internal static class AmethystBetterLoadingPatch
         {
             if (assignedPlayers == 0)
             {
-                
+
                 text = client.AmHost
                     ? AmethystText.T("AssigningRoles")
                     : AmethystText.T("WaitingForOtherPlayers_2");
@@ -362,7 +329,11 @@ internal static class AmethystBetterLoadingPatch
         try
         {
             var bar = LoadingBarManager.Instance != null ? LoadingBarManager.Instance.loadingBar : null;
-            if (bar == null) return;
+            _loadingBar = bar != null ? bar.gameObject : null;
+            bool custom = AmethystLoadingScreen.Update(percent, text);
+            if (_loadingBar != null && _loadingBar.activeSelf == custom)
+                _loadingBar.SetActive(!custom);
+            if (custom || bar == null) return;
             _allowLoadingBarUpdate = true;
             try
             {

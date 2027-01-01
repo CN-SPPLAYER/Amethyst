@@ -136,13 +136,21 @@ internal static class AmethystTopRightButtonGroup
             Item item = Items[i];
             if (item == null || item.Transform == null) continue;
             if (!item.Transform.gameObject.activeInHierarchy) continue;
-            item.Transform.position = _buttonsHolder.TransformPoint(new Vector3(-Spacing * count, item.Transform == _matchInfoTransform ? MatchInfoOffsetY : 0f, 0f));
+            Vector3 target = _buttonsHolder.TransformPoint(new Vector3(-Spacing * count, item.Transform == _matchInfoTransform ? MatchInfoOffsetY : 0f, 0f));
+            if (item.Transform.position != target) item.Transform.position = target;
             count++;
         }
 
-        if (_background == null || _background.sprite == null || count == 0) return;
-        _background.transform.localPosition = new Vector3(-0.275f * (count - 1) + 0.008f, 0.0228f, 0.1f);
-        _background.size = new Vector2(1.48f + 0.99818516f * (count - 1), _panelHeight);
+        if (_background == null || _background.sprite == null) return;
+        bool visible = count > 0;
+        if (_background.enabled != visible) _background.enabled = visible;
+        if (!visible) return;
+
+        Transform backgroundTransform = _background.transform;
+        Vector3 position = new Vector3(-0.275f * (count - 1) + 0.008f, 0.0228f, 0.1f);
+        Vector2 size = new Vector2(1.48f + 0.99818516f * (count - 1), _panelHeight);
+        if (backgroundTransform.localPosition != position) backgroundTransform.localPosition = position;
+        if (_background.size != size) _background.size = size;
     }
 
     private static void Bind(HudManager hud)
