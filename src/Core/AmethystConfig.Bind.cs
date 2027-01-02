@@ -122,7 +122,7 @@ internal static partial class AmethystConfig
         LiquidGlassUi = config.Bind("Other", "LiquidGlassUi", true, "Use the liquid glass style for the Amethyst control panel.");
         PanelWinterEffect = config.Bind("Other", "PanelWinterEffect", true, "Winter snowfall inside the Amethyst control panel.");
         RoleTag = config.Bind("Other", "RoleTag", true, "Meeting role tag: an EditTag button next to each player in the meeting. Click it to pick a role from the game's shapeshifter menu and mark that player; the mark shows in the meeting and above their name in game (local only; impostors red, crewmates blue).");
-        RecapInfo = config.Bind("Other", "RecapInfo", true, "Recap info window: view roles, kills/tasks, death causes and results in the lobby or results screen. Toggle with the top-left button or recap hotkey.");
+        RecapInfo = config.Bind("Other", "RecapInfo", true, "Recap info window: view roles, kills/tasks, death causes and results in the lobby only. Toggle with the lobby button or copy with the recap hotkey.");
         NameColors = config.Bind("Other", "NameColors", true, "Render player names (self and others) in their color; if you are an impostor, teammates are shown in red.");
         RoleColors = config.Bind("Other", "RoleColors", true, "Role colors: render each VANILLA role in its own color (reference: EndlessHostRoles). E.g. Noisemaker orange-red, Engineer orange, Scientist light green, instead of the flat impostor-red/crewmate-blue.");
         MapRoleColor = config.Bind("Other", "MapRoleColor", true, "Map role color: tint the map with your role color (reference: FinalSuspect MapRealTimeLocationPatch).");

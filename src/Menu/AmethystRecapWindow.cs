@@ -41,7 +41,7 @@ internal static class AmethystRecapWindow
 
     internal static bool CopyToClipboard()
     {
-        if (!AmethystRecap.HasData) return false;
+        if (!AmethystRecap.CanUse || !AmethystRecap.HasData) return false;
         Refresh();
         var body = new StringBuilder(language).Append("  ").AppendLine(AmethystRecap.ResultFaction).AppendLine(Room());
         if (!string.IsNullOrEmpty(AmethystRecap.ResultReason))

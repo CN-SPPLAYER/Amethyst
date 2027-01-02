@@ -54,7 +54,7 @@ public sealed class AmethystHud : MonoBehaviour
         if (AmethystConfig.CopyCodeKey.Value != KeyCode.None && Input.GetKeyDown(AmethystConfig.CopyCodeKey.Value) && !AmethystInputGuard.TextInputActive())
             CopyLobbyCode();
 
-        if (AmethystConfig.RecapKey != null && AmethystConfig.RecapKey.Value != KeyCode.None
+        if (AmethystRecap.CanUse && AmethystConfig.RecapKey != null && AmethystConfig.RecapKey.Value != KeyCode.None
             && Input.GetKeyDown(AmethystConfig.RecapKey.Value) && !AmethystInputGuard.TextInputActive())
             CopyRecap();
 
