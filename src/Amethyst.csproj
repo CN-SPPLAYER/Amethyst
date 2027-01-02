@@ -155,13 +155,7 @@
     <EmbeddedResource Include="Resources\ModStamp.png" LogicalName="Amethyst.Resources.ModStamp.png" />
     <EmbeddedResource Include="Resources\TopRightButtonHolder.png" LogicalName="Amethyst.Resources.TopRightButtonHolder.png" />
     <EmbeddedResource Include="Resources\EditTag.png" LogicalName="Amethyst.Resources.EditTag.png" />
-    <EmbeddedResource Include="Resources\LoadingImages\Airship\*.png;Resources\LoadingImages\Airship\*.jpg;Resources\LoadingImages\Airship\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Airship.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\LoadingImages\Common\*.png;Resources\LoadingImages\Common\*.jpg;Resources\LoadingImages\Common\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Common.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Resources\LoadingImages\Dleks\*.png;Resources\LoadingImages\Dleks\*.jpg;Resources\LoadingImages\Dleks\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Dleks.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Resources\LoadingImages\Fungle\*.png;Resources\LoadingImages\Fungle\*.jpg;Resources\LoadingImages\Fungle\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Fungle.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Resources\LoadingImages\MiraHQ\*.png;Resources\LoadingImages\MiraHQ\*.jpg;Resources\LoadingImages\MiraHQ\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.MiraHQ.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Resources\LoadingImages\Polus\*.png;Resources\LoadingImages\Polus\*.jpg;Resources\LoadingImages\Polus\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Polus.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Resources\LoadingImages\Skeld\*.png;Resources\LoadingImages\Skeld\*.jpg;Resources\LoadingImages\Skeld\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Skeld.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\LiquidGlass\liquidglass-win.bundle" LogicalName="Amethyst.Resources.LiquidGlass.liquidglass-win.bundle" />
     <EmbeddedResource Include="Resources\LiquidGlass\liquidglass-android.bundle" LogicalName="Amethyst.Resources.LiquidGlass.liquidglass-android.bundle" />
     <EmbeddedResource Include="Resources\MainMenuArt.png" LogicalName="Amethyst.Resources.MainMenuArt.png" />

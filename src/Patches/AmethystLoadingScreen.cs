@@ -10,11 +10,12 @@ namespace Amethyst.Patches;
 internal static class AmethystLoadingScreen
 {
     private const float ScreenFadeSeconds = 0.1f;
+    private const float RotateSeconds = 4.5f;
     private static readonly string[] Maps = { "Skeld", "MiraHQ", "Polus", "Dleks", "Airship", "Fungle" };
     private static readonly List<string> Files = new();
     private static Texture2D current, previous, shade, progressGradient, progressShine;
     private static GUIStyle layer, label, progressLayer;
-    private static string map, status, currentPath;
+    private static string map, status;
     private static float changedAt, progress;
     private static float fadeInAt = -1f, fadeOutAt = -1f, fadeOutOpacity;
     private static bool enabled;
@@ -24,6 +25,22 @@ internal static class AmethystLoadingScreen
         enabled = true;
         map = null;
         progress = 0f;
+        LoadDeck();
+    }
+
+    private static void LoadDeck()
+    {
+        ClearImages();
+        const string prefix = "Amethyst.Resources.LoadingImages.Common.";
+        foreach (string resource in typeof(AmethystLoadingScreen).Assembly.GetManifestResourceNames())
+            if (resource.StartsWith(prefix, StringComparison.Ordinal)) Files.Add(resource);
+        for (int i = Files.Count - 1; i > 0; i--)
+        {
+            int j = System.Random.Shared.Next(i + 1);
+            string swap = Files[i];
+            Files[i] = Files[j];
+            Files[j] = swap;
+        }
     }
 
     internal static bool Update(float percent, string text)
@@ -36,16 +53,9 @@ internal static class AmethystLoadingScreen
             string selected = id >= 0 && id < Maps.Length ? Maps[id] : "";
             if (selected != map)
             {
-                ClearImages();
                 map = selected;
                 if (progressGradient != null) Object.Destroy(progressGradient);
                 progressGradient = null;
-                const string prefix = "Amethyst.Resources.LoadingImages.";
-                string mapPrefix = prefix + map + ".";
-                foreach (string resource in typeof(AmethystLoadingScreen).Assembly.GetManifestResourceNames())
-                    if (resource.StartsWith(prefix + "Common.", StringComparison.Ordinal) ||
-                        (map.Length > 0 && resource.StartsWith(mapPrefix, StringComparison.Ordinal)))
-                        Files.Add(resource);
             }
             float now = Time.realtimeSinceStartup;
             if (previous != null && now - changedAt >= AmethystMainMenuArt.FadeTime)
@@ -53,7 +63,7 @@ internal static class AmethystLoadingScreen
                 Object.Destroy(previous);
                 previous = null;
             }
-            if (Files.Count > 0 && (current == null || now - changedAt >= 5f))
+            if (Files.Count > 0 && (current == null || now - changedAt >= RotateSeconds))
                 NextImage();
             float target = Mathf.Clamp01(percent / 100f);
             if (target >= 1f || target - progress <= 0.001f)
@@ -73,19 +83,19 @@ internal static class AmethystLoadingScreen
 
     private static void NextImage()
     {
-        int index = System.Random.Shared.Next(Files.Count);
-        string path = Files[index];
-        Files.RemoveAt(index);
+        if (Files.Count == 0) return;
+        string path = Files[0];
+        Files.RemoveAt(0);
         Texture2D image = null;
         try
         {
             byte[] bytes = AmethystExternalResources.LoadBytes(path, path);
             if (bytes == null || bytes.Length == 0) throw new InvalidDataException("Missing image data");
-            image = new Texture2D(2, 2, TextureFormat.ARGB32, false);
+            image = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (!ImageConversion.LoadImage(image, bytes, true)) throw new InvalidDataException("Invalid image");
             image.hideFlags = HideFlags.HideAndDontSave;
-            if (currentPath != null) Files.Add(currentPath);
-            currentPath = path;
+            image.wrapMode = TextureWrapMode.Clamp;
+            image.filterMode = FilterMode.Bilinear;
             previous = current;
             current = image;
             changedAt = Time.realtimeSinceStartup;
@@ -100,7 +110,6 @@ internal static class AmethystLoadingScreen
     private static void ClearImages()
     {
         Files.Clear();
-        currentPath = null;
         if (current != null) Object.Destroy(current);
         if (previous != null) Object.Destroy(previous);
         previous = current = null;
