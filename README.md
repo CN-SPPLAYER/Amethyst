@@ -30,19 +30,20 @@ Amethyst is an anti-cheat and optimisation mod for Among Us. It guards against a
 
 Portions of the code, user interface and assets of Amethyst are derived from the following open-source Among Us projects. Their authors are gratefully acknowledged. Should you not wish for your assets to be used, please contact me and they will be removed.
 
-- [BetterAmongUs](https://github.com/D1GQ/BetterAmongUs)
-- [OnyxMenu](https://github.com/Veltrix-s/OnyxMenu)
-- [Hydra](https://github.com/MrDiamond64/Hydra)
-- [EndlessHostRoles](https://github.com/Gurge44/EndlessHostRoles)
-- [SickoMenu](https://github.com/g0aty/SickoMenu)
-- [BanMod](https://github.com/GiannBart/BanMod)
-- [MiraAPI](https://github.com/All-Of-Us-Mods/MiraAPI)
-- [TownofNext-Edited](https://github.com/qin-qwq/TownofNext-Edited)
-- [AUnlocker](https://github.com/astra1dev/AUnlocker)
-- [MalumMenu](https://github.com/scp222thj/MalumMenu)
-- [Reactor](https://github.com/NuclearPowered/Reactor)
-- [Nebula](https://github.com/Dolly1016/Nebula)
-- [FinalSuspect](https://github.com/Slok7565/FinalSuspect)
+- [BetterAmongUs](https://github.com/D1GQ/BetterAmongUs) — by [D1GQ](https://github.com/D1GQ)
+- [OnyxMenu](https://github.com/Veltrix-s/OnyxMenu) — by [Veltrix-s](https://github.com/Veltrix-s)
+- [Hydra](https://github.com/MrDiamond64/Hydra) — by [MrDiamond64](https://github.com/MrDiamond64)
+- [EndlessHostRoles](https://github.com/Gurge44/EndlessHostRoles) — by [Gurge44](https://github.com/Gurge44)
+- [SickoMenu](https://github.com/g0aty/SickoMenu) — by [g0aty](https://github.com/g0aty)
+- [BanMod](https://github.com/GiannBart/BanMod) — by [GianniBart](https://github.com/GianniBart)
+- [MiraAPI](https://github.com/All-Of-Us-Mods/MiraAPI) — by [All-Of-Us-Mods](https://github.com/All-Of-Us-Mods)
+- [TownofNext-Edited](https://github.com/qin-qwq/TownofNext-Edited) — by [qin-qwq](https://github.com/qin-qwq)
+- [AUnlocker](https://github.com/astra1dev/AUnlocker) — by [AstralKitsune](https://github.com/AstralKitsune)
+- [MalumMenu](https://github.com/scp222thj/MalumMenu) — by [scp222thj](https://github.com/scp222thj)
+- [Reactor](https://github.com/NuclearPowered/Reactor) — by [NuclearPowered](https://github.com/NuclearPowered)
+- [Nebula](https://github.com/Dolly1016/Nebula) — by [Dolly1016](https://github.com/Dolly1016)
+- [FinalSuspect](https://github.com/Slok7565/FinalSuspect) — by [Slok7565](https://github.com/Slok7565)
+- [LiquidGlassMod](https://github.com/CallOfCreator/LiquidGlassMod) — by [CallOfCreator](https://github.com/CallOfCreator)
 
 ---
 
