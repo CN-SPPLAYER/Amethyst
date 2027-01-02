@@ -7,13 +7,13 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <Version>1.3.0</Version>
-    <DisplayVersion>1.3.0</DisplayVersion>
+    <Version>1.3.1</Version>
+    <DisplayVersion>1.3.1</DisplayVersion>
     <Company>一只屑小紫</Company>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
-    <AssemblyVersion>1.3.0.0</AssemblyVersion>
-    <FileVersion>1.3.0.0</FileVersion>
+    <AssemblyVersion>1.3.1.0</AssemblyVersion>
+    <FileVersion>1.3.1.0</FileVersion>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
@@ -162,6 +162,8 @@
     <EmbeddedResource Include="Resources\LoadingImages\MiraHQ\*.png;Resources\LoadingImages\MiraHQ\*.jpg;Resources\LoadingImages\MiraHQ\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.MiraHQ.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\LoadingImages\Polus\*.png;Resources\LoadingImages\Polus\*.jpg;Resources\LoadingImages\Polus\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Polus.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources\LoadingImages\Skeld\*.png;Resources\LoadingImages\Skeld\*.jpg;Resources\LoadingImages\Skeld\*.jpeg" WithCulture="false" LogicalName="Amethyst.Resources.LoadingImages.Skeld.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources\LiquidGlass\liquidglass-win.bundle" LogicalName="Amethyst.Resources.LiquidGlass.liquidglass-win.bundle" />
+    <EmbeddedResource Include="Resources\LiquidGlass\liquidglass-android.bundle" LogicalName="Amethyst.Resources.LiquidGlass.liquidglass-android.bundle" />
     <EmbeddedResource Include="Resources\MainMenuArt.png" LogicalName="Amethyst.Resources.MainMenuArt.png" />
     <EmbeddedResource Include="Resources\MainMenuArt2.png" LogicalName="Amethyst.Resources.MainMenuArt2.png" />
     <EmbeddedResource Include="Resources\MainMenuArt3.png" LogicalName="Amethyst.Resources.MainMenuArt3.png" />

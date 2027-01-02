@@ -119,6 +119,8 @@ internal static partial class AmethystConfig
         UnlockFreeChat = config.Bind("Guest", "UnlockFreeChat", true, "Guest unlock: allow free chat instead of quick chat only (EOSManager.IsFreechatAllowed).");
         ForceAdult = config.Bind("Guest", "ForceAdult", true, "Force the account to be treated as an ADULT: keep EOSManager.isKWSMinor = false so minor/waiting limits never kick in (fixes 'free chat disabled / login looks lost' on minor-flagged accounts). Enforced 4x/second. Reference: OnyxMenu RemoveMinorLimits.");
         SnowEffect = config.Bind("Other", "SnowEffect", true, "Snow effect: make snow fall around the camera in every scene (main menu, lobby and in-game).");
+        LiquidGlassUi = config.Bind("Other", "LiquidGlassUi", true, "Use the liquid glass style for the Amethyst control panel.");
+        PanelWinterEffect = config.Bind("Other", "PanelWinterEffect", true, "Winter snowfall inside the Amethyst control panel.");
         RoleTag = config.Bind("Other", "RoleTag", true, "Meeting role tag: an EditTag button next to each player in the meeting. Click it to pick a role from the game's shapeshifter menu and mark that player; the mark shows in the meeting and above their name in game (local only; impostors red, crewmates blue).");
         RecapInfo = config.Bind("Other", "RecapInfo", true, "Recap info window: view roles, kills/tasks, death causes and results in the lobby or results screen. Toggle with the top-left button or recap hotkey.");
         NameColors = config.Bind("Other", "NameColors", true, "Render player names (self and others) in their color; if you are an impostor, teammates are shown in red.");

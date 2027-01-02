@@ -279,6 +279,8 @@
   "RoleTag": "会议身份标记",
   "RoleTagClear": "清除标记",
   "MainMenuArt": "主界面展示图片",
+  "LiquidGlassUi": "液态玻璃控制面板",
+  "PanelWinterEffect": "控制面板落雪效果（冬季效果）",
   "SnowEffect": "落雪效果",
   "RolePanel": "职业信息",
   "RolePanelOthers": "其他玩家",

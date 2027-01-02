@@ -319,6 +319,9 @@ public sealed class AmethystMenu : MonoBehaviour
 			RequestClose();
 		}
 		Opened = _open;
+		float overlayScale = _drawScale <= 0f ? 1f : _drawScale;
+		AmethystLiquidGlass.Sync(_open && AnimSettled && _fade >= 0.97f && !_dragging && _resize == 0,
+			new Rect(_window.x * overlayScale, _window.y * overlayScale, _window.width * overlayScale, _window.height * overlayScale));
 	}
 
 	[HideFromIl2Cpp]
@@ -549,15 +552,29 @@ public sealed class AmethystMenu : MonoBehaviour
 		float width = _window.width;
 		float height = _window.height;
 		GUI.color = new Color(1f, 1f, 1f, _fade);
-		AmethystStyle.FillRounded(new Rect(0f, 0f, width, height), new Color(current.Window.r, current.Window.g, current.Window.b, 0.96f), 12);
-		AmethystStyle.StrokeRounded(new Rect(0.5f, 0.5f, width - 1f, height - 1f), A(Color.white, 0.08f), 12, 1);
+		bool glass = AmethystGlassStyle.Enabled;
+		int frameRadius = glass ? 20 : 12;
+		Rect windowRect = new Rect(0f, 0f, width, height);
+		if (glass)
+		{
+			AmethystGlassStyle.Window(windowRect, frameRadius, AmethystLiquidGlass.Active);
+		}
+		else
+		{
+			AmethystStyle.FillRounded(windowRect, new Color(current.Window.r, current.Window.g, current.Window.b, 0.96f), frameRadius);
+			AmethystStyle.StrokeRounded(new Rect(0.5f, 0.5f, width - 1f, height - 1f), A(Color.white, 0.08f), frameRadius, 1);
+		}
 		DrawHeader(width, current);
 		if (_collapsed)
 		{
+			AmethystPanelWinter.Draw(windowRect, frameRadius);
+			AmethystPanelWinter.Rim(windowRect, frameRadius);
 			return;
 		}
 		float railTop = 68f;
-		AmethystStyle.FillRounded(new Rect(8f, railTop, RailW, height - railTop - 42f), A(current.Panel, 0.55f), 10);
+		Rect railRect = new Rect(8f, railTop, RailW, height - railTop - 42f);
+		if (glass) AmethystGlassStyle.Inset(railRect, 12);
+		else AmethystStyle.FillRounded(railRect, A(current.Panel, 0.55f), 10);
 		Rect railArea = new Rect(0f, 64f, ContentX, height - 64f - 40f);
 		if (Event.current != null && (int)Event.current.type == 6 && railArea.Contains(Event.current.mousePosition))
 		{
@@ -740,6 +757,8 @@ public sealed class AmethystMenu : MonoBehaviour
 		AmethystStyle.Fill(new Rect(ContentX, height - 40f, width - ContentX - 14f, 1f), A(Color.white, 0.06f));
 		string footerText = $"{AmethystText.T("Menu")} <color=#{Hex(current.Accent)}><b>{KeyName(AmethystConfig.MenuKey)}</b></color>     {AmethystText.T("LobbyCode")} <color=#{Hex(current.Accent)}><b>{KeyName(AmethystConfig.CopyCodeKey)}</b></color>     {AmethystText.T("Close")} <color=#{Hex(current.Accent)}><b>Esc</b></color>";
 		LabelFade(new Rect(ContentX + 4f, footerY, width - ContentX - 24f, 32f), footerText, _footer);
+		AmethystPanelWinter.Draw(windowRect, frameRadius);
+		AmethystPanelWinter.Rim(windowRect, frameRadius);
 	}
 
 	[HideFromIl2Cpp]
@@ -771,7 +790,8 @@ public sealed class AmethystMenu : MonoBehaviour
 			titleW = 0f;
 		}
 		Rect pill = new Rect(Mathf.Round(titleX + titleW + 10f), 20f, 62f, 22f);
-		AmethystStyle.FillRounded(pill, A(p.Accent, 0.14f), 6);
+		if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(pill, 7, p.Accent, 0.12f, false);
+		else AmethystStyle.FillRounded(pill, A(p.Accent, 0.14f), 6);
 		DrawText(pill, "v" + AmethystPlugin.PluginVersion, _verPill);
 		Rect minimize = new Rect(w - 92f, 18f, 26f, 24f);
 		Rect close = new Rect(w - 58f, 18f, 26f, 24f);
@@ -790,7 +810,11 @@ public sealed class AmethystMenu : MonoBehaviour
 	private bool WindowButton(Rect r, AmethystIcon icon, AmethystPalette p)
 	{
 		bool hover = r.Contains(M);
-		if (hover)
+		if (AmethystGlassStyle.Enabled)
+		{
+			if (hover) AmethystGlassStyle.Control(r, 8, p.Accent, 0.16f, true);
+		}
+		else if (hover)
 		{
 			AmethystStyle.FillRounded(r, A(Color.white, 0.07f), 7);
 		}
@@ -801,8 +825,12 @@ public sealed class AmethystMenu : MonoBehaviour
 	private void DrawTabHighlight(Rect r)
 	{
 		AmethystPalette current = AmethystStyle.Current;
-		AmethystStyle.FillRounded(r, A(current.Accent, 0.16f), 10);
-		AmethystStyle.FillRounded(new Rect(r.x + 3f, r.y + 7f, 3f, r.height - 14f), current.Accent, 2);
+		if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Highlight(r, 10, current.Accent);
+		else
+		{
+			AmethystStyle.FillRounded(r, A(current.Accent, 0.16f), 10);
+			AmethystStyle.FillRounded(new Rect(r.x + 3f, r.y + 7f, 3f, r.height - 14f), current.Accent, 2);
+		}
 	}
 
 	private void DrawTab(Rect r, int index, AmethystIcon icon, string label, float act)
@@ -812,7 +840,8 @@ public sealed class AmethystMenu : MonoBehaviour
 		bool selected = act > 0.5f;
 		if (hover && act < 0.999f)
 		{
-			AmethystStyle.FillRounded(r, A(Color.white, 0.05f * (1f - act)), 10);
+			if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(r, 10, current.Accent, 0.05f * (1f - act), true);
+			else AmethystStyle.FillRounded(r, A(Color.white, 0.05f * (1f - act)), 10);
 		}
 		Color color = Color.Lerp(hover ? A(current.Text, 0.95f) : A(current.Text, 0.62f), current.Accent, act);
 		AmethystIcons.Draw(icon, new Rect(r.x + 10f, r.y + r.height / 2f - 9f, 18f, 18f), color);
@@ -922,8 +951,15 @@ public sealed class AmethystMenu : MonoBehaviour
 		}
 		if (!Cull(r.y, r.height))
 		{
-			AmethystStyle.FillRounded(r, new Color(current.Panel.r, current.Panel.g, current.Panel.b, 0.93f), 10);
-			AmethystStyle.StrokeRounded(r, A(Color.white, 0.07f), 10, 1);
+			if (AmethystGlassStyle.Enabled)
+			{
+				AmethystGlassStyle.Card(r, currentEvent != null && header.Contains(currentEvent.mousePosition));
+			}
+			else
+			{
+				AmethystStyle.FillRounded(r, new Color(current.Panel.r, current.Panel.g, current.Panel.b, 0.93f), 10);
+				AmethystStyle.StrokeRounded(r, A(Color.white, 0.07f), 10, 1);
+			}
 			DrawText(new Rect(r.x + 14f, r.y, r.width - 50f, CardHeaderHeight), title, _cardTitle);
 			DrawText(new Rect(r.xMax - 30f, r.y, 20f, CardHeaderHeight), collapsed ? "▸" : "▾", _chevron);
 		}
@@ -1253,7 +1289,8 @@ public sealed class AmethystMenu : MonoBehaviour
 			return false;
 		}
 		bool hover = r.Contains(M);
-		AmethystStyle.FillRounded(r, hover ? A(col, 0.34f) : A(col, 0.18f), 6);
+		if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(r, 7, col, hover ? 0.36f : 0.12f, hover);
+		else AmethystStyle.FillRounded(r, hover ? A(col, 0.34f) : A(col, 0.18f), 6);
 		_smallBtn.normal.textColor = Color.Lerp(col, Color.white, 0.55f);
 		DrawText(r, label, _smallBtn);
 		return GUI.Button(r, GUIContent.none, _invisible);
@@ -1400,8 +1437,12 @@ public sealed class AmethystMenu : MonoBehaviour
 		Rect val = default(Rect);
 		val = new Rect(x, y, w, 30f);
 		bool flag = val.Contains(M);
-		AmethystStyle.FillRounded(val, flag ? A(current.Accent, 0.18f) : A(Color.white, 0.04f), 8);
-		AmethystStyle.StrokeRounded(val, flag ? A(current.Accent, 0.5f) : A(Color.white, 0.08f), 8, 1);
+		if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(val, 9, current.Accent, flag ? 0.24f : 0.03f, flag);
+		else
+		{
+			AmethystStyle.FillRounded(val, flag ? A(current.Accent, 0.18f) : A(Color.white, 0.04f), 8);
+			AmethystStyle.StrokeRounded(val, flag ? A(current.Accent, 0.5f) : A(Color.white, 0.08f), 8, 1);
+		}
 		DrawText(new Rect(val.x + 12f, val.y, val.width - 48f, val.height), label, _rowLabelLine);
 		DrawText(new Rect(val.x + w - 40f, val.y, 34f, val.height), (action == null) ? "↗" : string.Empty, _arrow);
 		if (GUI.Button(val, GUIContent.none, _invisible))
@@ -1582,7 +1623,7 @@ public sealed class AmethystMenu : MonoBehaviour
 
 	private void DrawModSettings(float x, ref float y, float w)
 	{
-		Rect val = Card(x, ref y, w, AmethystText.T("Interface"), Rows(3) + SliderRowHeight);
+		Rect val = Card(x, ref y, w, AmethystText.T("Interface"), Rows(5) + SliderRowHeight);
 		float y2 = val.y;
 		CycleRow(val.x, ref y2, val.width, AmethystText.T("Language"), AmethystText.LangName, delegate
 		{
@@ -1591,6 +1632,8 @@ public sealed class AmethystMenu : MonoBehaviour
 		Slider(val.x, ref y2, val.width, AmethystText.T("MenuScale"), AmethystConfig.MenuScale, 0.7f, 1.8f, "0.00", 0.01f);
 		Toggle(val.x, ref y2, val.width, AmethystText.T("OnScreenMenuButton"), AmethystConfig.MenuButton);
 		Toggle(val.x, ref y2, val.width, AmethystText.T("Toasts"), AmethystConfig.Toasts);
+		Toggle(val.x, ref y2, val.width, AmethystText.T("LiquidGlassUi"), AmethystConfig.LiquidGlassUi);
+		Toggle(val.x, ref y2, val.width, AmethystText.T("PanelWinterEffect"), AmethystConfig.PanelWinterEffect);
 
 		val = Card(x, ref y, w, AmethystText.T("Privacy"), Rows(1));
 		y2 = val.y;
@@ -1832,8 +1875,12 @@ public sealed class AmethystMenu : MonoBehaviour
 	private bool StepBtn(Rect r, string label, AmethystPalette p)
 	{
 		bool flag = r.Contains(M);
-		AmethystStyle.FillRounded(r, flag ? p.ButtonHover : p.Button, 6);
-		AmethystStyle.StrokeRounded(r, A(Color.white, flag ? 0.1f : 0.06f), 6, 1);
+		if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(r, 7, p.Accent, flag ? 0.26f : 0.05f, flag);
+		else
+		{
+			AmethystStyle.FillRounded(r, flag ? p.ButtonHover : p.Button, 6);
+			AmethystStyle.StrokeRounded(r, A(Color.white, flag ? 0.1f : 0.06f), 6, 1);
+		}
 		Color textColor = _arrow.normal.textColor;
 		_arrow.normal.textColor = (flag ? p.Text : A(p.Text, 0.72f));
 		DrawText(r, label, _arrow);
@@ -1847,11 +1894,27 @@ public sealed class AmethystMenu : MonoBehaviour
 		AmethystPalette current = AmethystStyle.Current;
 		t = Mathf.Clamp01(t);
 		float num = track.x + track.width * t;
-		AmethystStyle.FillRounded(track, current.Button, 4);
-		AmethystStyle.FillRounded(new Rect(track.x, track.y, Mathf.Max(6f, track.width * t), track.height), current.Accent, 4);
-		float num2 = track.y + track.height / 2f;
-		AmethystStyle.FillRounded(new Rect(num - 8f, num2 - 7f, 16f, 16f), A(Color.black, 0.28f), 8);
-		AmethystStyle.FillRounded(new Rect(num - 7f, num2 - 8f, 14f, 14f), Color.white, 7);
+		if (AmethystGlassStyle.Enabled)
+		{
+			AmethystStyle.FillRounded(track, new Color(0.018f, 0.04f, 0.071f, 0.82f), 4);
+			AmethystStyle.StrokeRounded(track, new Color(0.84f, 0.95f, 1f, 0.22f), 4, 1);
+			float fillWidth = Mathf.Max(6f, track.width * t);
+			Rect fill = new Rect(track.x, track.y, fillWidth, track.height);
+			AmethystStyle.FillRounded(fill, new Color(current.Accent.r, current.Accent.g, current.Accent.b, 0.88f), 4);
+			AmethystStyle.Fill(new Rect(fill.x + 3f, fill.y + 1f, Mathf.Max(0f, fill.width - 6f), 1f), new Color(0.94f, 0.98f, 1f, 0.48f));
+			float num2 = track.y + track.height / 2f;
+			AmethystStyle.FillRounded(new Rect(num - 9f, num2 - 8f, 18f, 17f), A(Color.black, 0.28f), 9);
+			AmethystStyle.FillRounded(new Rect(num - 8f, num2 - 8f, 16f, 16f), new Color(0.90f, 0.97f, 1f, 0.97f), 8);
+			AmethystStyle.StrokeRounded(new Rect(num - 8f, num2 - 8f, 16f, 16f), new Color(0.85f, 0.95f, 1f, 0.62f), 8, 1);
+		}
+		else
+		{
+			AmethystStyle.FillRounded(track, current.Button, 4);
+			AmethystStyle.FillRounded(new Rect(track.x, track.y, Mathf.Max(6f, track.width * t), track.height), current.Accent, 4);
+			float num2 = track.y + track.height / 2f;
+			AmethystStyle.FillRounded(new Rect(num - 8f, num2 - 7f, 16f, 16f), A(Color.black, 0.28f), 8);
+			AmethystStyle.FillRounded(new Rect(num - 7f, num2 - 8f, 14f, 14f), Color.white, 7);
+		}
 	}
 
 	[HideFromIl2Cpp]
@@ -1986,8 +2049,12 @@ public sealed class AmethystMenu : MonoBehaviour
 		float num = (flag ? 132f : 96f);
 		Rect val = default(Rect);
 		val = new Rect(r.xMax - num - 4f, r.y + (r.height - 24f) / 2f, num, 24f);
-		AmethystStyle.FillRounded(val, flag ? A(current.Accent, 0.85f) : A(Color.white, 0.06f), 7);
-		AmethystStyle.StrokeRounded(val, flag ? A(current.Accent, 0.9f) : A(Color.white, 0.1f), 7, 1);
+		if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(val, 8, current.Accent, flag ? 0.55f : 0.08f, flag);
+		else
+		{
+			AmethystStyle.FillRounded(val, flag ? A(current.Accent, 0.85f) : A(Color.white, 0.06f), 7);
+			AmethystStyle.StrokeRounded(val, flag ? A(current.Accent, 0.9f) : A(Color.white, 0.1f), 7, 1);
+		}
 		_keyBadge.normal.textColor = (flag ? Color.white : current.Text);
 		string text = (flag ? AmethystText.T("PressAKey") : (((int)entry.Value == 0) ? "—" : ((object)entry.Value).ToString()));
 		DrawText(val, text, _keyBadge);
@@ -2068,8 +2135,16 @@ public sealed class AmethystMenu : MonoBehaviour
 		int radius = Mathf.RoundToInt(track.height / 2f);
 		if (disabled)
 		{
-			AmethystStyle.FillRounded(track, A(current.Button, 0.4f), radius);
-			AmethystStyle.StrokeRounded(track, A(Color.white, 0.03f), radius, 1);
+			if (AmethystGlassStyle.Enabled)
+			{
+				AmethystStyle.FillRounded(track, new Color(AmethystGlassStyle.Ink.r, AmethystGlassStyle.Ink.g, AmethystGlassStyle.Ink.b, 0.62f), radius);
+				AmethystStyle.StrokeRounded(track, new Color(0.84f, 0.94f, 1f, 0.18f), radius, 1);
+			}
+			else
+			{
+				AmethystStyle.FillRounded(track, A(current.Button, 0.4f), radius);
+				AmethystStyle.StrokeRounded(track, A(Color.white, 0.03f), radius, 1);
+			}
 			float num = track.height - 6f;
 			int radius2 = Mathf.RoundToInt(num / 2f);
 			AmethystStyle.FillRounded(new Rect(track.xMax - num - 3f, track.y + 3f, num, num), A(current.Muted, 0.4f), radius2);
@@ -2096,23 +2171,41 @@ public sealed class AmethystMenu : MonoBehaviour
 		}
 		float num4 = Mathf.Clamp01(value);
 		float num5 = Mathf.Clamp(value, -0.12f, 1.12f);
-		if (num4 > 0.01f)
+		if (AmethystGlassStyle.Enabled)
 		{
-			AmethystStyle.FillRounded(track, Color.Lerp(current.Button, current.Accent, num4), radius);
+			Color trackColor = Color.Lerp(new Color(AmethystGlassStyle.Ink.r, AmethystGlassStyle.Ink.g, AmethystGlassStyle.Ink.b, 0.62f), new Color(current.Accent.r, current.Accent.g, current.Accent.b, 0.90f), num4);
+			AmethystStyle.FillRounded(track, trackColor, radius);
+			AmethystStyle.Fill(new Rect(track.x + radius, track.y + 1.5f, Mathf.Max(0f, track.width - radius * 2f), 1f), new Color(0.90f, 0.97f, 1f, 0.26f + 0.16f * num4));
+			AmethystStyle.StrokeRounded(track, new Color(current.Accent.r, current.Accent.g, current.Accent.b, 0.24f + 0.46f * num4), radius, 1);
 		}
 		else
 		{
-			AmethystStyle.FillRounded(track, current.Button, radius);
-		}
-		if (num4 < 0.99f)
-		{
-			AmethystStyle.StrokeRounded(track, A(Color.white, 0.06f * (1f - num4)), radius, 1);
+			if (num4 > 0.01f)
+			{
+				AmethystStyle.FillRounded(track, Color.Lerp(current.Button, current.Accent, num4), radius);
+			}
+			else
+			{
+				AmethystStyle.FillRounded(track, current.Button, radius);
+			}
+			if (num4 < 0.99f)
+			{
+				AmethystStyle.StrokeRounded(track, A(Color.white, 0.06f * (1f - num4)), radius, 1);
+			}
 		}
 		float num6 = track.height - 6f;
 		float num7 = Mathf.Lerp(track.x + 3f, track.xMax - num6 - 3f, num5);
 		int radius3 = Mathf.RoundToInt(num6 / 2f);
 		AmethystStyle.FillRounded(new Rect(num7, track.y + 4f, num6, num6), A(Color.black, 0.22f), radius3);
-		AmethystStyle.FillRounded(new Rect(num7, track.y + 3f, num6, num6), Color.Lerp(current.Muted, Color.white, num4), radius3);
+		if (AmethystGlassStyle.Enabled)
+		{
+			AmethystStyle.FillRounded(new Rect(num7, track.y + 3f, num6, num6), Color.Lerp(new Color(0.70f, 0.83f, 0.95f, 1f), Color.white, num4), radius3);
+			AmethystStyle.StrokeRounded(new Rect(num7, track.y + 3f, num6, num6), new Color(current.Accent.r, current.Accent.g, current.Accent.b, 0.42f), radius3, 1);
+		}
+		else
+		{
+			AmethystStyle.FillRounded(new Rect(num7, track.y + 3f, num6, num6), Color.Lerp(current.Muted, Color.white, num4), radius3);
+		}
 	}
 
 	private const int BrandGradSteps = 32;
@@ -2172,7 +2265,8 @@ public sealed class AmethystMenu : MonoBehaviour
 	{
 		if (Event.current != null && (int)Event.current.type == 7 && r.Contains(Event.current.mousePosition))
 		{
-			AmethystStyle.FillRounded(r, A(AmethystStyle.Current.Accent, 0.06f), 6);
+			if (AmethystGlassStyle.Enabled) AmethystGlassStyle.Control(r, 8, AmethystStyle.Current.Accent, 0.07f, true);
+			else AmethystStyle.FillRounded(r, A(AmethystStyle.Current.Accent, 0.06f), 6);
 		}
 	}
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -25,6 +26,8 @@ internal static class AmethystChatFont
 
     private static TMP_FontAsset _cached;
     private static int _cachedIndex = -1;
+    private static float _nextSearchAt;
+    private static bool _loggedMissing;
 
     internal static int Clamp(int index)
     {
@@ -46,35 +49,80 @@ internal static class AmethystChatFont
         return index == 0 ? string.Empty : Assets[index];
     }
 
-    internal static TMP_FontAsset Resolve(int index)
+    internal static TMP_FontAsset Resolve(int index, TMP_FontAsset reference = null)
     {
         index = Clamp(index);
+        TMP_FontAsset root = null;
+        try { root = TMP_Settings.defaultFontAsset; } catch (Exception) { }
+        if (root == null) return null;
+        if (index == 0) return root;
         if (_cachedIndex == index && _cached != null) return _cached;
 
-        TMP_FontAsset root = TMP_Settings.defaultFontAsset;
-        if (root == null) return null;
-
-        TMP_FontAsset result = root;
         string name = AssetName(index);
+        if (string.IsNullOrEmpty(name)) return root;
+        float now = Time.realtimeSinceStartup;
+        if (now < _nextSearchAt) return root;
 
-        if (!string.IsNullOrEmpty(name) && root.name != name)
+        TMP_FontAsset found = FindFont(name, reference, root);
+        if (found != null)
         {
-            var fallbacks = root.fallbackFontAssetTable;
-            if (fallbacks != null)
-            {
-                for (int i = 0; i < fallbacks.Count; i++)
-                {
-                    TMP_FontAsset candidate = fallbacks[i];
-                    if (candidate == null || candidate.name != name) continue;
-                    result = candidate;
-                    break;
-                }
-            }
+            _cached = found;
+            _cachedIndex = index;
+            _nextSearchAt = 0f;
+            return found;
         }
 
-        _cached = result;
-        _cachedIndex = index;
-        return result;
+        _nextSearchAt = now + 2f;
+        if (!_loggedMissing)
+        {
+            _loggedMissing = true;
+            AmethystPlugin.Logger?.LogWarning("[ChatFont] font asset not found: " + name);
+        }
+        return root;
+    }
+
+    private static TMP_FontAsset FindFont(string name, TMP_FontAsset reference, TMP_FontAsset root)
+    {
+        var seen = new HashSet<int>();
+        var queue = new Queue<TMP_FontAsset>();
+
+        void Add(TMP_FontAsset font)
+        {
+            if (font == null) return;
+            int id = font.GetInstanceID();
+            if (seen.Add(id)) queue.Enqueue(font);
+        }
+
+        void AddList(Il2CppSystem.Collections.Generic.List<TMP_FontAsset> list)
+        {
+            if (list == null) return;
+            for (int i = 0; i < list.Count; i++) Add(list[i]);
+        }
+
+        try { if (reference != null) Add(reference); } catch (Exception) { }
+        Add(root);
+        try { AddList(root.fallbackFontAssetTable); } catch (Exception) { }
+        try { AddList(TMP_Settings.fallbackFontAssets); } catch (Exception) { }
+        try
+        {
+            TMP_FontAsset[] loaded = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            if (loaded != null)
+                for (int i = 0; i < loaded.Length; i++) Add(loaded[i]);
+        }
+        catch (Exception) { }
+
+        while (queue.Count > 0)
+        {
+            TMP_FontAsset current = queue.Dequeue();
+            try
+            {
+                if (current.name == name) return current;
+                AddList(current.fallbackFontAssetTable);
+                AddList(current.fallbackFontAssets);
+            }
+            catch (Exception) { }
+        }
+        return null;
     }
 
     internal static void ApplyBubble(ChatBubble bubble)
@@ -82,31 +130,15 @@ internal static class AmethystChatFont
         if (bubble == null) return;
 
         int index = AmethystConfig.ChatFont != null ? AmethystConfig.ChatFont.Value : 0;
-        TMP_FontAsset font = Resolve(index);
+        TMP_FontAsset reference = null;
+        try { if (bubble.TextArea != null) reference = bubble.TextArea.font; } catch (Exception) { }
+        TMP_FontAsset font = Resolve(index, reference);
         if (font == null) return;
 
         try
         {
             TextMeshPro body = bubble.TextArea;
             if (body != null && body.font != font) body.font = font;
-        }
-        catch (Exception)
-        {
-        }
-
-        try
-        {
-            TextMeshPro name = bubble.NameText;
-            if (name != null && name.font != font) name.font = font;
-        }
-        catch (Exception)
-        {
-        }
-
-        try
-        {
-            TextMeshPro colorBlind = bubble.ColorBlindName;
-            if (colorBlind != null && colorBlind.font != font) colorBlind.font = font;
         }
         catch (Exception)
         {
@@ -118,7 +150,9 @@ internal static class AmethystChatFont
         if (field == null) return;
 
         int index = AmethystConfig.ChatFont != null ? AmethystConfig.ChatFont.Value : 0;
-        TMP_FontAsset font = Resolve(index);
+        TMP_FontAsset reference = null;
+        try { if (field.textArea != null && field.textArea.outputText != null) reference = field.textArea.outputText.font; } catch (Exception) { }
+        TMP_FontAsset font = Resolve(index, reference);
         if (font == null) return;
 
         try
@@ -128,15 +162,6 @@ internal static class AmethystChatFont
 
             if (box.outputText != null && box.outputText.font != font) box.outputText.font = font;
             if (box.placeholderText != null && box.placeholderText.font != font) box.placeholderText.font = font;
-        }
-        catch (Exception)
-        {
-        }
-
-        try
-        {
-            TextMeshPro counter = field.charCountText;
-            if (counter != null && counter.font != font) counter.font = font;
         }
         catch (Exception)
         {
@@ -160,6 +185,8 @@ internal static class AmethystChatFont
     {
         _cached = null;
         _cachedIndex = -1;
+        _nextSearchAt = 0f;
+        _loggedMissing = false;
 
         ChatController chat = null;
         try { chat = HudManager.Instance != null ? HudManager.Instance.Chat : null; }

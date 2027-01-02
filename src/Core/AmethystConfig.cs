@@ -108,6 +108,8 @@ internal static partial class AmethystConfig
     
     internal static ConfigEntry<bool> ForceAdult;
     internal static ConfigEntry<bool> SnowEffect;
+    internal static ConfigEntry<bool> LiquidGlassUi;
+    internal static ConfigEntry<bool> PanelWinterEffect;
     internal static ConfigEntry<bool> RoleTag;
     internal static ConfigEntry<bool> RecapInfo;
     internal static ConfigEntry<bool> NameColors;
